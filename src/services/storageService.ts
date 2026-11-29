@@ -49,6 +49,20 @@ export async function uploadPhotosPublication(
   return urls;
 }
 
+/**
+ * Envoie la photo de profil dans utilisateurs/{utilisateurId}/photo/ et retourne
+ * son URL de téléchargement, à enregistrer dans le champ photoUrl.
+ */
+export async function uploadPhotoProfil(utilisateurId: string, fichier: File): Promise<string> {
+  const erreur = validerPhoto(fichier);
+  if (erreur) throw new Error(erreur);
+
+  const nom = `${Date.now()}-${Math.random().toString(36).slice(2)}-${nettoyerNom(fichier.name)}`;
+  const destination = ref(storage, `utilisateurs/${utilisateurId}/photo/${nom}`);
+  const resultat = await uploadBytes(destination, fichier, { contentType: fichier.type });
+  return getDownloadURL(resultat.ref);
+}
+
 /** Supprime une photo à partir de son URL de téléchargement. */
 export async function supprimerPhoto(url: string): Promise<void> {
   await deleteObject(ref(storage, url));

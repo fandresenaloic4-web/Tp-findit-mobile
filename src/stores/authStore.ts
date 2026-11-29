@@ -11,6 +11,8 @@ import {
   getMessageErreurAuth,
   type UserProfile,
 } from '@/services/authService';
+import type { ModificationsUtilisateur } from '@/models/utilisateur.model';
+import { modifierUtilisateur } from '@/services/utilisateurService';
 
 export const useAuthStore = defineStore('auth', () => {
   // États
@@ -40,6 +42,30 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (profileError) {
       console.error('Erreur récupération profil :', profileError);
       profile.value = null;
+    }
+  };
+
+  /** Recharge le profil depuis Firestore lorsque la page de profil s'affiche. */
+  const chargerProfil = async (userId: string): Promise<void> => {
+    profile.value = await getUserProfile(userId);
+  };
+
+  /** Enregistre les champs modifiables puis met à jour le profil en mémoire. */
+  const mettreAJourProfil = async (
+    userId: string,
+    changements: ModificationsUtilisateur,
+  ): Promise<void> => {
+    await modifierUtilisateur(userId, changements);
+
+    if (profile.value) {
+      profile.value = {
+        nom: changements.nom ?? profile.value.nom,
+        email: profile.value.email,
+        telephone: changements.telephone ?? profile.value.telephone,
+        photoUrl: changements.photoUrl ?? profile.value.photoUrl,
+      };
+    } else {
+      await chargerProfil(userId);
     }
   };
 
@@ -144,6 +170,8 @@ export const useAuthStore = defineStore('auth', () => {
     clearError,
     initializeAuth,
     waitForAuth,
+    chargerProfil,
+    mettreAJourProfil,
     register,
     login,
     logout,

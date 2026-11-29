@@ -15,6 +15,8 @@ export function useAuth() {
     error,
     isAuthenticated,
     clearError: authStore.clearError,
+    chargerProfil: authStore.chargerProfil,
+    mettreAJourProfil: authStore.mettreAJourProfil,
     register: authStore.register,
     login: authStore.login,
     logout: authStore.logout,

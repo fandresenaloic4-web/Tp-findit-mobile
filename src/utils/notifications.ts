@@ -10,3 +10,13 @@ export async function afficherToastErreur(message: string): Promise<void> {
   });
   await toast.present();
 }
+
+/** Affiche un message de confirmation Ionic, avec une durée cohérente dans toute l'application. */
+export async function afficherToastSucces(message: string): Promise<void> {
+  const toast = await toastController.create({
+    message,
+    duration: DUREE_TOAST.succes,
+    color: 'success',
+  });
+  await toast.present();
+}

@@ -6,18 +6,14 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from '@/services/firebase';
+import type { UtilisateurInput } from '@/models/utilisateur.model';
+import { getUtilisateur } from '@/services/utilisateurService';
 import { COLLECTIONS } from '@/utils/constantes';
-import { lireChaine } from '@/utils/firestore';
 
 /** Informations complémentaires stockées dans `utilisateurs/{uid}`. */
-export interface UserProfile {
-  nom: string;
-  email: string;
-  telephone: string;
-  photoUrl: string;
-}
+export type UserProfile = UtilisateurInput;
 
 export async function registerUser(
   email: string,
@@ -57,16 +53,11 @@ export function observeAuthState(callback: (user: User | null) => void): () => v
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
-  const snapshot = await getDoc(doc(db, COLLECTIONS.utilisateurs, userId));
-  if (!snapshot.exists()) return null;
+  const utilisateur = await getUtilisateur(userId);
+  if (!utilisateur) return null;
 
-  const donnees = snapshot.data();
-  return {
-    nom: lireChaine(donnees, 'nom'),
-    email: lireChaine(donnees, 'email'),
-    telephone: lireChaine(donnees, 'telephone'),
-    photoUrl: lireChaine(donnees, 'photoUrl'),
-  };
+  const { nom, email, telephone, photoUrl } = utilisateur;
+  return { nom, email, telephone, photoUrl };
 }
 
 /** Traduit les erreurs Firebase Authentication en messages affichables. */

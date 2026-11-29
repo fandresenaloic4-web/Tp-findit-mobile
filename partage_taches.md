@@ -97,16 +97,16 @@ src/
 
 ## 3. Profil utilisateur
 
-- [ ] Créer la collection Firestore `utilisateurs`.
-- [ ] Créer le modèle TypeScript `Utilisateur`.
-- [ ] Créer le service `utilisateurService.ts`.
-- [ ] Créer la page de profil.
-- [ ] Afficher le nom, l’e-mail, le téléphone et la photo de profil.
-- [ ] Permettre la modification du nom et du numéro de téléphone.
-- [ ] Permettre le changement de photo de profil.
-- [ ] Téléverser la photo de profil dans Firebase Storage.
-- [ ] Mettre à jour l’URL de la photo dans Firestore.
-- [ ] Créer la page de modification du profil.
+- [x] Créer la collection Firestore `utilisateurs`.
+- [x] Créer le modèle TypeScript `Utilisateur`.
+- [x] Créer le service `utilisateurService.ts`.
+- [x] Créer la page de profil.
+- [x] Afficher le nom, l’e-mail, le téléphone et la photo de profil.
+- [x] Permettre la modification du nom et du numéro de téléphone.
+- [x] Permettre le changement de photo de profil.
+- [x] Téléverser la photo de profil dans Firebase Storage.
+- [x] Mettre à jour l’URL de la photo dans Firestore.
+- [x] Créer la page de modification du profil.
 
 **Livrable :** profil utilisateur complet avec modification des informations et photo.
 
@@ -130,13 +130,13 @@ src/
 
 ## 5. Sécurité Firebase
 
-- [ ] Écrire les règles Firestore pour les utilisateurs.
+- [x] Écrire les règles Firestore pour les utilisateurs.
 - [ ] Écrire les règles Firestore pour les conversations.
 - [ ] Écrire les règles Firestore pour les messages.
-- [ ] Empêcher la modification du profil d’un autre utilisateur.
+- [x] Empêcher la modification du profil d’un autre utilisateur.
 - [ ] Empêcher la lecture des conversations par des utilisateurs non participants.
-- [ ] Écrire les règles Firebase Storage pour les photos de profil.
-- [ ] Limiter la taille et le type des images téléversées.
+- [x] Écrire les règles Firebase Storage pour les photos de profil.
+- [x] Limiter la taille et le type des images téléversées.
 - [ ] Tester les règles avec plusieurs comptes utilisateurs.
 
 **Livrable :** règles de sécurité Firestore et Storage fonctionnelles.
