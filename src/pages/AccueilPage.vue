@@ -30,6 +30,9 @@
           <ion-button expand="block" fill="outline" @click="naviguer('/publier')">
             Publier un objet
           </ion-button>
+          <ion-button expand="block" fill="outline" @click="naviguer('/conversations')">
+            Mes conversations
+          </ion-button>
           <ion-button expand="block" fill="clear" @click="naviguer('/profil')">
             Mon profil
           </ion-button>

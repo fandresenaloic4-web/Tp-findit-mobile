@@ -31,7 +31,10 @@
           </ion-item>
         </ion-list>
 
-        <ion-button expand="block" :disabled="!auteur.email" @click="envoyerEmail">
+        <ion-button expand="block" @click="envoyerMessageAuteur">
+          Envoyer un message
+        </ion-button>
+        <ion-button expand="block" fill="outline" :disabled="!auteur.email" @click="envoyerEmail">
           Envoyer un e-mail
         </ion-button>
         <ion-button expand="block" fill="outline" :disabled="!auteur.telephone" @click="appeler">
@@ -64,17 +67,24 @@ import {
   IonTitle,
   IonToolbar,
   onIonViewWillEnter,
+  useIonRouter,
 } from '@ionic/vue';
+import { useAuth } from '@/composables/useAuth';
 import { getUserProfile, type UserProfile } from '@/services/authService';
+import { creerOuRecupererConversation } from '@/services/messageService';
 import { getPublication } from '@/services/publicationService';
+import { afficherToastErreur } from '@/utils/notifications';
 
 const route = useRoute();
+const ionRouter = useIonRouter();
+const { user } = useAuth();
 const id = computed(() => {
   const valeur = route.params.id;
   return typeof valeur === 'string' ? valeur : '';
 });
 
 const auteur = ref<UserProfile | null>(null);
+const auteurId = ref('');
 const chargement = ref(true);
 const erreur = ref('');
 const objet = ref('');
@@ -86,13 +96,27 @@ async function charger(): Promise<void> {
   try {
     const publication = id.value ? await getPublication(id.value) : null;
     objet.value = publication?.objet ?? '';
+    auteurId.value = publication?.auteurId ?? '';
     auteur.value = publication ? await getUserProfile(publication.auteurId) : null;
   } catch (e) {
     console.error(e);
     auteur.value = null;
+    auteurId.value = '';
     erreur.value = 'Impossible de charger les informations de contact.';
   } finally {
     chargement.value = false;
+  }
+}
+
+async function envoyerMessageAuteur(): Promise<void> {
+  if (!user.value || !id.value || !auteurId.value) return;
+
+  try {
+    const conversationId = await creerOuRecupererConversation(id.value, auteurId.value, user.value.uid);
+    ionRouter.push(`/discussion/${conversationId}`);
+  } catch (e) {
+    console.error(e);
+    await afficherToastErreur('Impossible de démarrer la conversation.');
   }
 }
 

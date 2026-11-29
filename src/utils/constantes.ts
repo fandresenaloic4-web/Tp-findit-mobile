@@ -6,10 +6,12 @@ export const COLLECTIONS = {
   categories: 'categories',
   villes: 'villes',
   utilisateurs: 'utilisateurs',
+  conversations: 'conversations',
 } as const;
 
 export const SOUS_COLLECTIONS = {
   mouvementsStatut: 'mouvementsStatut',
+  messages: 'messages',
 } as const;
 
 export const COULEURS_STATUT: Record<StatutType, string> = {

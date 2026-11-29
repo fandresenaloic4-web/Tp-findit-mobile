@@ -40,9 +40,17 @@
             <p v-if="auteur.telephone"><strong>Téléphone :</strong> {{ auteur.telephone }}</p>
           </template>
 
-          <ion-button v-if="!estAuteur" expand="block" @click="contacter"
-            >Contacter l'auteur</ion-button
+          <ion-button v-if="!estAuteur" expand="block" @click="contacter">
+            Envoyer un message
+          </ion-button>
+          <ion-button
+            v-if="!estAuteur"
+            expand="block"
+            fill="outline"
+            @click="ionRouter.push(`/publication/${id}/contact`)"
           >
+            Coordonnées de l'auteur
+          </ion-button>
 
           <template v-else>
             <ion-item>
@@ -115,6 +123,7 @@ import type { Publication } from '@/models/publication.model';
 import type { MouvementStatut } from '@/models/statut.model';
 import { estStatutType } from '@/models/statut.model';
 import { getUserProfile, type UserProfile } from '@/services/authService';
+import { creerOuRecupererConversation } from '@/services/messageService';
 import { getPublication, supprimerPublication } from '@/services/publicationService';
 import {
   changerStatut,
@@ -215,8 +224,24 @@ async function confirmerSuppression(): Promise<void> {
   await alerte.present();
 }
 
-function contacter(): void {
-  ionRouter.push(`/publication/${id.value}/contact`);
+async function contacter(): Promise<void> {
+  if (!user.value) {
+    ionRouter.push(`/connexion?redirect=${encodeURIComponent(`/publication/${id.value}`)}`);
+    return;
+  }
+  if (!publication.value) return;
+
+  try {
+    const conversationId = await creerOuRecupererConversation(
+      publication.value.id,
+      publication.value.auteurId,
+      user.value.uid,
+    );
+    ionRouter.push(`/discussion/${conversationId}`);
+  } catch (e) {
+    console.error(e);
+    await afficherToastErreur('Impossible de démarrer la conversation.');
+  }
 }
 
 function modifier(): void {
