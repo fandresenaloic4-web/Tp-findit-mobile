@@ -15,6 +15,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/publications/$(publicationId)).data.auteurId == request.auth.uid;
     }
 
+    function estAuteurPublicationApresEcriture(publicationId) {
+      return estConnecte()
+        && getAfter(/databases/$(database)/documents/publications/$(publicationId)).data.auteurId == request.auth.uid;
+    }
+
     function estParticipantConversation(conversationId) {
       return estConnecte()
         && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants;
@@ -52,8 +57,10 @@ service cloud.firestore {
       // Historique immuable : créé par l'auteur uniquement, jamais modifié.
       match /mouvementsStatut/{mouvementId} {
         allow read: if true;
-        allow create: if estAuteurPublication(publicationId)
-          && statutValide(request.resource.data.statut);
+        allow create: if estAuteurPublicationApresEcriture(publicationId)
+          && statutValide(request.resource.data.statut)
+          && request.resource.data.statut
+            == getAfter(/databases/$(database)/documents/publications/$(publicationId)).data.statut;
         allow update, delete: if false;
       }
     }
