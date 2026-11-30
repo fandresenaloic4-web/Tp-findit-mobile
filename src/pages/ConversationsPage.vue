@@ -14,7 +14,10 @@
       <ion-note v-else-if="erreur" color="danger" class="ion-padding">{{ erreur }}</ion-note>
       <div v-else-if="!conversations.length" class="ion-padding ion-text-center etat-vide">
         <p>Aucune conversation pour le moment.</p>
-        <p>Contactez un auteur depuis une publication pour démarrer une discussion.</p>
+        <p>Choisissez une publication pour contacter son auteur.</p>
+        <ion-button expand="block" @click="demarrerConversation">
+          Démarrer une conversation
+        </ion-button>
       </div>
 
       <ion-list v-else>
@@ -56,6 +59,7 @@ import { ref, watch } from 'vue';
 import {
   IonAvatar,
   IonBackButton,
+  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
@@ -152,6 +156,10 @@ watch(conversations, (items) => {
 
 function ouvrir(conversationId: string): void {
   ionRouter.push(`/discussion/${conversationId}`);
+}
+
+function demarrerConversation(): void {
+  ionRouter.push('/publications');
 }
 
 onIonViewWillEnter(() => {

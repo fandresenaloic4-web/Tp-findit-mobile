@@ -67,6 +67,13 @@ export async function creerOuRecupererConversation(
   auteurId: string,
   utilisateurId: string,
 ): Promise<string> {
+  if (!publicationId.trim() || !auteurId.trim() || !utilisateurId.trim()) {
+    throw new Error('La publication et les deux utilisateurs sont obligatoires.');
+  }
+  if (auteurId === utilisateurId) {
+    throw new Error('Vous ne pouvez pas démarrer une conversation avec vous-même.');
+  }
+
   const conversationId = idConversation(publicationId, auteurId, utilisateurId);
   const conversationRef = doc(db, COLLECTIONS.conversations, conversationId);
   const snapshot = await getDoc(conversationRef);
