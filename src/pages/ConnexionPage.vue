@@ -31,12 +31,13 @@
         <ion-item>
           <ion-input
             v-model="motDePasse"
-            type="password"
+            :type="afficherMotDePasse ? 'text' : 'password'"
             label="Mot de passe"
             label-placement="stacked"
             autocomplete="current-password"
             placeholder="Votre mot de passe"
           />
+          <ion-checkbox slot="end" v-model="afficherMotDePasse" label="Afficher" />
         </ion-item>
         <ion-text v-if="erreurs.motDePasse" color="danger">
           <p class="erreur">{{ erreurs.motDePasse }}</p>
@@ -72,6 +73,7 @@ import {
   IonContent,
   IonItem,
   IonInput,
+  IonCheckbox,
   IonText,
   IonSpinner,
   useIonRouter,
@@ -86,6 +88,7 @@ const { login, loading, error, clearError } = useAuth();
 
 const email = ref('');
 const motDePasse = ref('');
+const afficherMotDePasse = ref(false);
 const erreurs = ref<ErreursFormulaire>({});
 
 const naviguer = (chemin: string) => {

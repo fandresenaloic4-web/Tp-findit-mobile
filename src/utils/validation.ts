@@ -78,7 +78,6 @@ export const validerFormulaireInscription = (
   email: string,
   telephone: string,
   motDePasse: string,
-  confirmationMotDePasse: string,
 ): ErreursFormulaire => {
   const erreurs: ErreursFormulaire = {};
 
@@ -100,12 +99,6 @@ export const validerFormulaireInscription = (
   const erreurMotDePasse = validerMotDePasse(motDePasse);
   if (erreurMotDePasse) {
     erreurs.motDePasse = erreurMotDePasse;
-  }
-
-  if (!confirmationMotDePasse) {
-    erreurs.confirmationMotDePasse = 'La confirmation du mot de passe est obligatoire.';
-  } else if (motDePasse !== confirmationMotDePasse) {
-    erreurs.confirmationMotDePasse = 'Les mots de passe ne correspondent pas.';
   }
 
   return erreurs;

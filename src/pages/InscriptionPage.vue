@@ -59,29 +59,16 @@
         <ion-item>
           <ion-input
             v-model="motDePasse"
-            type="password"
+            :type="afficherMotDePasse ? 'text' : 'password'"
             label="Mot de passe"
             label-placement="stacked"
             autocomplete="new-password"
             placeholder="6 caractères minimum"
           />
+          <ion-checkbox slot="end" v-model="afficherMotDePasse" label="Afficher" />
         </ion-item>
         <ion-text v-if="erreurs.motDePasse" color="danger">
           <p class="erreur">{{ erreurs.motDePasse }}</p>
-        </ion-text>
-
-        <ion-item>
-          <ion-input
-            v-model="confirmationMotDePasse"
-            type="password"
-            label="Confirmer le mot de passe"
-            label-placement="stacked"
-            autocomplete="new-password"
-            placeholder="Répétez le mot de passe"
-          />
-        </ion-item>
-        <ion-text v-if="erreurs.confirmationMotDePasse" color="danger">
-          <p class="erreur">{{ erreurs.confirmationMotDePasse }}</p>
         </ion-text>
 
         <ion-text v-if="error" color="danger">
@@ -113,6 +100,7 @@ import {
   IonContent,
   IonItem,
   IonInput,
+  IonCheckbox,
   IonText,
   IonSpinner,
   useIonRouter,
@@ -129,7 +117,7 @@ const nom = ref('');
 const email = ref('');
 const telephone = ref('');
 const motDePasse = ref('');
-const confirmationMotDePasse = ref('');
+const afficherMotDePasse = ref(false);
 const erreurs = ref<ErreursFormulaire>({});
 
 const naviguer = (chemin: string) => {
@@ -144,7 +132,6 @@ const inscrire = async () => {
     email.value,
     telephone.value,
     motDePasse.value,
-    confirmationMotDePasse.value,
   );
 
   if (Object.keys(erreurs.value).length > 0) {
