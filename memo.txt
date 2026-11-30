@@ -1,0 +1,4 @@
+deployer manuellement un rules : si npm run deploy:regles ne marche pas 
+faire login CLI avec :  npx firebase login 
+puis le deplyement :
+npx firebase deploy --project findit-54810 --only firestore:rules,firestore:indexes
