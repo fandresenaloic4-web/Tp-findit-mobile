@@ -38,6 +38,8 @@ function versConversation(
     publicationId: lireChaine(donnees, 'publicationId'),
     participants: lireParticipants(donnees),
     dernierMessage: lireChaine(donnees, 'dernierMessage'),
+    dernierMessageId: lireChaine(donnees, 'dernierMessageId'),
+    dernierExpediteurId: lireChaine(donnees, 'dernierExpediteurId'),
     dateDernierMessage: toDate(donnees.dateDernierMessage),
     dateCreation: toDate(donnees.dateCreation),
   };
@@ -83,6 +85,8 @@ export async function creerOuRecupererConversation(
       publicationId,
       participants: [auteurId, utilisateurId],
       dernierMessage: '',
+      dernierMessageId: '',
+      dernierExpediteurId: '',
       dateDernierMessage: serverTimestamp(),
       dateCreation: serverTimestamp(),
     });
@@ -94,6 +98,19 @@ export async function creerOuRecupererConversation(
 export async function getConversation(conversationId: string): Promise<Conversation | null> {
   const snapshot = await getDoc(doc(db, COLLECTIONS.conversations, conversationId));
   return snapshot.exists() ? versConversation(snapshot) : null;
+}
+
+/** Lit le message le plus récent d'une conversation. */
+export async function getDernierMessageConversation(
+  conversationId: string,
+): Promise<Message | null> {
+  const requete = query(
+    collection(db, COLLECTIONS.conversations, conversationId, SOUS_COLLECTIONS.messages),
+    orderBy('dateEnvoi', 'desc'),
+    limit(1),
+  );
+  const snapshot = await getDocs(requete);
+  return snapshot.empty ? null : versMessage(snapshot.docs[0]);
 }
 
 /** Observe en temps réel les conversations de l'utilisateur. */
@@ -167,6 +184,8 @@ export async function envoyerMessage(
 
   batch.update(conversationRef, {
     dernierMessage: texte,
+    dernierMessageId: messageRef.id,
+    dernierExpediteurId: expediteurId,
     dateDernierMessage: serverTimestamp(),
   });
 

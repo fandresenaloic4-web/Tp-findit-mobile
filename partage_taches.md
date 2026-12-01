@@ -254,8 +254,8 @@ src/
 - [ ] Enregistrer le token de notification de l’utilisateur.
 - [ ] Envoyer une notification lorsqu’une nouvelle publication correspond à une recherche.
 - [ ] Envoyer une notification lorsqu’une publication est mise à jour.
-- [ ] Envoyer une notification lorsqu’un message est reçu.
-- [ ] Gérer l’affichage des notifications dans l’application.
+- [x] Afficher une notification lorsqu’un message est reçu, si l’application est ouverte.
+- [x] Gérer l’affichage des notifications dans l’application.
 
 **Livrable :** notifications Firebase fonctionnelles.
 

@@ -4,9 +4,19 @@ export interface Conversation {
   publicationId: string;
   participants: string[];
   dernierMessage: string;
+  dernierMessageId: string;
+  dernierExpediteurId: string;
   dateDernierMessage: Date;
   dateCreation: Date;
 }
 
 /** Données nécessaires à la création d'une conversation. */
-export type ConversationInput = Omit<Conversation, 'id' | 'dateCreation' | 'dateDernierMessage' | 'dernierMessage'>;
+export type ConversationInput = Omit<
+  Conversation,
+  | 'id'
+  | 'dateCreation'
+  | 'dateDernierMessage'
+  | 'dernierMessage'
+  | 'dernierMessageId'
+  | 'dernierExpediteurId'
+>;
