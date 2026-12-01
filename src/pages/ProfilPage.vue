@@ -2,7 +2,7 @@
   <ion-page>
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button default-href="/accueil" /></ion-buttons>
+        <ion-buttons slot="start"><ion-back-button default-href="/publications" /></ion-buttons>
         <ion-title>Mon profil</ion-title>
         <ion-buttons slot="end">
           <ion-button @click="naviguer('/profil/modifier')">Modifier</ion-button>
@@ -60,6 +60,9 @@
 
         <ion-button expand="block" class="ion-margin-top" @click="naviguer('/profil/modifier')">
           Modifier mon profil
+        </ion-button>
+        <ion-button expand="block" fill="outline" @click="naviguer('/mes-publications')">
+          Mes publications
         </ion-button>
       </div>
     </ion-content>

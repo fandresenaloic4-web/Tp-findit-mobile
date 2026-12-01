@@ -2,6 +2,7 @@ import { FirebaseError } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -42,6 +43,10 @@ export async function registerUser(
 export async function loginUser(email: string, password: string): Promise<User> {
   const { user } = await signInWithEmailAndPassword(auth, email, password);
   return user;
+}
+
+export async function envoyerLienReinitialisation(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email);
 }
 
 export async function logoutUser(): Promise<void> {

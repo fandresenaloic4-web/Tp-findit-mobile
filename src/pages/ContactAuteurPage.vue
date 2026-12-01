@@ -8,43 +8,43 @@
     </ion-header>
 
     <ion-content class="ion-padding">
-      <div v-if="chargement" class="ion-text-center"><ion-spinner /></div>
+      <main class="contact-auteur">
+        <div v-if="chargement" class="ion-text-center"><ion-spinner /></div>
 
-      <template v-else-if="auteur">
-        <h2>{{ auteur.nom }}</h2>
-        <p v-if="objet">
-          À propos de l'objet : <strong>{{ objet }}</strong>
-        </p>
+        <template v-else-if="auteur">
+          <h2>{{ auteur.nom }}</h2>
+          <p v-if="objet">
+            À propos de l'objet : <strong>{{ objet }}</strong>
+          </p>
 
-        <ion-list>
-          <ion-item>
-            <ion-label>
-              <h3>E-mail</h3>
-              <p>{{ auteur.email }}</p>
-            </ion-label>
-          </ion-item>
-          <ion-item v-if="auteur.telephone">
-            <ion-label>
-              <h3>Téléphone</h3>
-              <p>{{ auteur.telephone }}</p>
-            </ion-label>
-          </ion-item>
-        </ion-list>
+          <ion-list>
+            <ion-item>
+              <ion-label>
+                <h3>E-mail</h3>
+                <p>{{ auteur.email }}</p>
+              </ion-label>
+            </ion-item>
+            <ion-item v-if="auteur.telephone">
+              <ion-label>
+                <h3>Téléphone</h3>
+                <p>{{ auteur.telephone }}</p>
+              </ion-label>
+            </ion-item>
+          </ion-list>
 
-        <ion-button expand="block" @click="envoyerMessageAuteur">
-          Envoyer un message
-        </ion-button>
-        <ion-button expand="block" fill="outline" :disabled="!auteur.email" @click="envoyerEmail">
-          Envoyer un e-mail
-        </ion-button>
-        <ion-button expand="block" fill="outline" :disabled="!auteur.telephone" @click="appeler">
-          Appeler
-        </ion-button>
-      </template>
+          <ion-button expand="block" @click="envoyerMessageAuteur"> Envoyer un message </ion-button>
+          <ion-button expand="block" fill="outline" :disabled="!auteur.email" @click="envoyerEmail">
+            Envoyer un e-mail
+          </ion-button>
+          <ion-button expand="block" fill="outline" :disabled="!auteur.telephone" @click="appeler">
+            Appeler
+          </ion-button>
+        </template>
 
-      <ion-note v-else color="medium">
-        {{ erreur || 'Les informations de contact ne sont pas disponibles.' }}
-      </ion-note>
+        <ion-note v-else color="medium">
+          {{ erreur || 'Les informations de contact ne sont pas disponibles.' }}
+        </ion-note>
+      </main>
     </ion-content>
   </ion-page>
 </template>
@@ -112,7 +112,11 @@ async function envoyerMessageAuteur(): Promise<void> {
   if (!user.value || !id.value || !auteurId.value) return;
 
   try {
-    const conversationId = await creerOuRecupererConversation(id.value, auteurId.value, user.value.uid);
+    const conversationId = await creerOuRecupererConversation(
+      id.value,
+      auteurId.value,
+      user.value.uid,
+    );
     ionRouter.push(`/discussion/${conversationId}`);
   } catch (e) {
     console.error(e);
@@ -130,3 +134,22 @@ function appeler(): void {
 
 onIonViewWillEnter(charger);
 </script>
+
+<style scoped>
+.contact-auteur {
+  width: min(100%, 620px);
+  margin: 0 auto;
+}
+
+.contact-auteur h2 {
+  overflow-wrap: anywhere;
+}
+
+.contact-auteur ion-list {
+  margin: 12px 0;
+}
+
+.contact-auteur ion-label p {
+  overflow-wrap: anywhere;
+}
+</style>

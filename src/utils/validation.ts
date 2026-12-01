@@ -32,7 +32,7 @@ export const validerEmail = (email: string): string | null => {
 
 export const validerTelephone = (telephone: string): string | null => {
   if (!telephone.trim()) {
-    return 'Le numéro de téléphone est obligatoire.';
+    return null;
   }
 
   if (!TELEPHONE_REGEX.test(telephone.trim())) {

@@ -13,12 +13,7 @@ declare module 'vue-router' {
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    redirect: '/accueil',
-  },
-  {
-    path: '/accueil',
-    name: 'Accueil',
-    component: () => import('@/pages/AccueilPage.vue'),
+    redirect: '/connexion',
   },
   {
     path: '/connexion',
@@ -36,6 +31,12 @@ const routes: RouteRecordRaw[] = [
     path: '/publications',
     name: 'Publications',
     component: () => import('@/pages/ListePublicationsPage.vue'),
+  },
+  {
+    path: '/mes-publications',
+    name: 'MesPublications',
+    component: () => import('@/pages/MesPublicationsPage.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/publication/:id',
@@ -91,7 +92,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/accueil',
+    redirect: '/publications',
   },
 ];
 
@@ -114,7 +115,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.guestOnly && authStore.isAuthenticated) {
-    return { name: 'Accueil' };
+    return { name: 'Publications' };
   }
 
   return true;

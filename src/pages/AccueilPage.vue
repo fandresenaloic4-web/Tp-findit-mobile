@@ -86,7 +86,7 @@ const deconnecter = async () => {
 .accueil {
   max-width: 560px;
   margin: 0 auto;
-  padding-top: 12vh;
+  padding-top: min(12vh, 5rem);
   text-align: center;
 }
 
@@ -114,5 +114,21 @@ const deconnecter = async () => {
 .bienvenue {
   font-weight: bold;
   color: var(--ion-text-color);
+}
+
+@media (max-width: 480px) {
+  .accueil {
+    padding-top: clamp(1.5rem, 8vh, 4rem);
+  }
+
+  .accueil h1 {
+    font-size: clamp(1.3rem, 6vw, 1.6rem);
+  }
+}
+
+@media (min-width: 768px) {
+  .accueil {
+    padding-top: min(16vh, 8rem);
+  }
 }
 </style>

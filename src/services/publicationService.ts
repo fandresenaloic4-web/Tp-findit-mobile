@@ -52,6 +52,48 @@ function versPublication(snapshot: DocumentSnapshot<DocumentData>): Publication 
 /** Données du formulaire : le statut est passé séparément. */
 export type PublicationSansStatut = Omit<PublicationInput, 'statut'>;
 
+/** Ouvre la caméra arrière sur mobile et retourne la photo prise. */
+export function ouvrirCameraTelephone(): Promise<File | null> {
+  if (typeof document === 'undefined' || !document.body) {
+    return Promise.reject(new Error("La caméra n'est pas disponible dans cet environnement."));
+  }
+
+  return new Promise((resolve, reject) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.setAttribute('capture', 'environment');
+    input.style.display = 'none';
+
+    const nettoyer = () => input.remove();
+    input.addEventListener(
+      'change',
+      () => {
+        const fichier = input.files?.[0] ?? null;
+        nettoyer();
+        resolve(fichier);
+      },
+      { once: true },
+    );
+    input.addEventListener(
+      'cancel',
+      () => {
+        nettoyer();
+        resolve(null);
+      },
+      { once: true },
+    );
+
+    document.body.append(input);
+    try {
+      input.click();
+    } catch (erreur) {
+      nettoyer();
+      reject(erreur);
+    }
+  });
+}
+
 function donneesPublication(
   input: PublicationSansStatut,
   auteurId: string,

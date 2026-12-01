@@ -10,46 +10,48 @@
     </ion-header>
 
     <ion-content class="ion-padding">
-      <champ-recherche
-        :model-value="filtres.texte"
-        @update:model-value="majFiltres({ texte: $event })"
-      />
-
-      <filtre-publication
-        :filtres="filtres"
-        :categories="categories"
-        :villes="villes"
-        @maj="majFiltres"
-        @reinitialiser="reinitialiser"
-      />
-
-      <h2 v-if="!chargement && !erreur">{{ nombreResultats }} résultat(s)</h2>
-      <ion-note color="medium"
-        >Recherche sur les {{ LIMITES.recherche }} publications les plus récentes.</ion-note
-      >
-
-      <div v-if="chargement" class="ion-text-center"><ion-spinner /></div>
-      <ion-note v-else-if="erreurReferentiels || erreur" color="danger">
-        {{ erreur || erreurReferentiels }}
-      </ion-note>
-
-      <div v-else-if="!nombreResultats" class="ion-text-center">
-        <p>Aucun résultat trouvé.</p>
-        <ion-button fill="outline" size="small" @click="reinitialiser">
-          Réinitialiser les filtres
-        </ion-button>
-      </div>
-
-      <template v-else>
-        <publication-card
-          v-for="publication in resultats"
-          :key="publication.id"
-          :publication="publication"
-          :categorie="libelleCategorie(publication.categorieId)"
-          :ville="libelleVille(publication.villeId)"
-          @ouvrir="ouvrir"
+      <main class="recherche-layout">
+        <champ-recherche
+          :model-value="filtres.texte"
+          @update:model-value="majFiltres({ texte: $event })"
         />
-      </template>
+
+        <filtre-publication
+          :filtres="filtres"
+          :categories="categories"
+          :villes="villes"
+          @maj="majFiltres"
+          @reinitialiser="reinitialiser"
+        />
+
+        <h2 v-if="!chargement && !erreur">{{ nombreResultats }} résultat(s)</h2>
+        <ion-note color="medium"
+          >Recherche sur les {{ LIMITES.recherche }} publications les plus récentes.</ion-note
+        >
+
+        <div v-if="chargement" class="ion-text-center"><ion-spinner /></div>
+        <ion-note v-else-if="erreurReferentiels || erreur" color="danger">
+          {{ erreur || erreurReferentiels }}
+        </ion-note>
+
+        <div v-else-if="!nombreResultats" class="ion-text-center">
+          <p>Aucun résultat trouvé.</p>
+          <ion-button fill="outline" size="small" @click="reinitialiser">
+            Réinitialiser les filtres
+          </ion-button>
+        </div>
+
+        <template v-else>
+          <publication-card
+            v-for="publication in resultats"
+            :key="publication.id"
+            :publication="publication"
+            :categorie="libelleCategorie(publication.categorieId)"
+            :ville="libelleVille(publication.villeId)"
+            @ouvrir="ouvrir"
+          />
+        </template>
+      </main>
     </ion-content>
   </ion-page>
 </template>
@@ -112,3 +114,21 @@ onIonViewWillEnter(async () => {
   await charger();
 });
 </script>
+
+<style scoped>
+.recherche-layout {
+  width: min(100%, 900px);
+  margin: 0 auto;
+}
+
+.recherche-layout h2 {
+  margin: 12px 0 6px;
+  font-size: clamp(1rem, 3vw, 1.25rem);
+}
+
+.recherche-layout > ion-note {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 0.82rem;
+}
+</style>
