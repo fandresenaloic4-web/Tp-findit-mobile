@@ -7,7 +7,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/services/firebase';
 import type { ModificationsUtilisateur, Utilisateur } from '@/models/utilisateur.model';
-import { supprimerPhoto, uploadPhotoProfil } from '@/services/storageService';
+import { supprimerPhoto, validerPhoto } from '@/services/storageService';
+import { compresserPhotoProfilEnBase64 } from '@/services/photoService';
 import { COLLECTIONS } from '@/utils/constantes';
 import { lireChaine, toDate } from '@/utils/firestore';
 
@@ -45,29 +46,20 @@ export async function modifierUtilisateur(
   await updateDoc(doc(db, COLLECTIONS.utilisateurs, utilisateurId), donnees);
 }
 
-/**
- * Téléverse la nouvelle photo dans Firebase Storage, enregistre son URL dans
- * Firestore puis supprime l'ancienne photo. Retourne la nouvelle URL.
- */
-export async function changerPhotoProfil(
-  utilisateurId: string,
-  fichier: File,
-  anciennePhotoUrl = '',
-): Promise<string> {
-  const nouvellePhotoUrl = await uploadPhotoProfil(utilisateurId, fichier);
+/** Prépare une image de profil compressée en Base64 pour la stocker dans Firestore. */
+export async function preparerPhotoProfil(fichier: File): Promise<string> {
+  const erreur = validerPhoto(fichier);
+  if (erreur) throw new Error(erreur);
+  return compresserPhotoProfilEnBase64(fichier);
+}
+
+/** Supprime l'ancienne photo Storage après migration du profil vers une Data URL. */
+export async function supprimerAnciennePhotoProfil(photoUrl: string): Promise<void> {
+  if (!photoUrl || photoUrl.startsWith('data:')) return;
 
   try {
-    await modifierUtilisateur(utilisateurId, { photoUrl: nouvellePhotoUrl });
+    await supprimerPhoto(photoUrl);
   } catch (e) {
-    // Évite de laisser une photo orpheline si la mise à jour Firestore échoue.
-    await supprimerPhoto(nouvellePhotoUrl).catch(() => undefined);
-    throw e;
+    console.error('Impossible de supprimer l’ancienne photo de profil dans Storage.', e);
   }
-
-  if (anciennePhotoUrl && anciennePhotoUrl !== nouvellePhotoUrl) {
-    // Un échec de nettoyage ne doit pas annuler le changement de photo.
-    await supprimerPhoto(anciennePhotoUrl).catch(() => undefined);
-  }
-
-  return nouvellePhotoUrl;
 }

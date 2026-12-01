@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/services/firebase';
 import type { Publication, PublicationInput } from '@/models/publication.model';
+import { validerTaillePhotosBase64 } from '@/services/photoService';
 import { estStatutType, type StatutType } from '@/models/statut.model';
 import { COLLECTIONS, LIMITES, SOUS_COLLECTIONS } from '@/utils/constantes';
 import { lireChaine, lireChaines, toDate } from '@/utils/firestore';
@@ -48,11 +49,11 @@ function versPublication(snapshot: DocumentSnapshot<DocumentData>): Publication 
   };
 }
 
-/** Données du formulaire : le statut est passé séparément et les photos sont désactivées. */
-export type PublicationSansPhotos = Omit<PublicationInput, 'photoUrls' | 'statut'>;
+/** Données du formulaire : le statut est passé séparément. */
+export type PublicationSansStatut = Omit<PublicationInput, 'statut'>;
 
 function donneesPublication(
-  input: PublicationSansPhotos,
+  input: PublicationSansStatut,
   auteurId: string,
   statut: StatutType,
 ): DocumentData {
@@ -60,7 +61,6 @@ function donneesPublication(
     ...input,
     statut,
     auteurId,
-    photoUrls: [],
     datePublication: serverTimestamp(),
     dateTrouve: Timestamp.fromDate(input.dateTrouve),
   };
@@ -72,9 +72,10 @@ function donneesPublication(
  */
 export async function creerPublicationAvecHistorique(
   auteurId: string,
-  input: PublicationSansPhotos,
+  input: PublicationSansStatut,
   statut: StatutType,
 ): Promise<string> {
+  validerTaillePhotosBase64(input.photoUrls);
   const batch = writeBatch(db);
   const publicationRef = doc(collection(db, COLLECTIONS.publications));
   const mouvementRef = doc(collection(publicationRef, SOUS_COLLECTIONS.mouvementsStatut));
@@ -117,6 +118,7 @@ export async function modifierPublication(
   id: string,
   changements: Partial<Omit<PublicationInput, 'statut'>>,
 ): Promise<void> {
+  if (changements.photoUrls) validerTaillePhotosBase64(changements.photoUrls);
   const donnees: DocumentData = { ...changements };
   if (changements.dateTrouve) donnees.dateTrouve = Timestamp.fromDate(changements.dateTrouve);
   await updateDoc(doc(db, COLLECTIONS.publications, id), donnees);

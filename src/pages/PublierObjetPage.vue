@@ -91,6 +91,33 @@
           />
         </ion-item>
 
+        <div class="photos">
+          <input
+            ref="inputPhotos"
+            class="photos__input"
+            type="file"
+            accept="image/*"
+            multiple
+            @change="surChangementPhotos"
+          />
+          <ion-button type="button" fill="outline" @click="ouvrirSelecteurPhotos">
+            Ajouter des photos ({{ photos.length }}/{{ NOMBRE_MAX_PHOTOS }})
+          </ion-button>
+          <ion-note class="photos__note">
+            Les photos sont redimensionnées et compressées automatiquement. Taille totale maximale :
+            750 Ko.
+          </ion-note>
+          <ion-note v-if="erreurPhoto" color="danger">{{ erreurPhoto }}</ion-note>
+          <div v-if="photos.length" class="photos__apercus">
+            <div v-for="(photo, index) in photos" :key="`${index}-${photo.slice(0, 32)}`">
+              <img :src="photo" :alt="`Photo ${index + 1} de la publication`" />
+              <ion-button type="button" size="small" fill="clear" @click="retirerPhoto(index)">
+                Retirer
+              </ion-button>
+            </div>
+          </div>
+        </div>
+
         <ion-item v-if="!idEdition">
           <ion-select v-model="form.statut" label="Statut *" label-placement="floating">
             <ion-select-option v-for="statut in statuts" :key="statut.code" :value="statut.code">
@@ -131,6 +158,8 @@ import {
 import { useAuth } from '@/composables/useAuth';
 import { useReferentiels } from '@/composables/usePublications';
 import type { StatutType } from '@/models/statut.model';
+import { NOMBRE_MAX_PHOTOS, validerPhoto } from '@/services/storageService';
+import { compresserEtConvertirEnBase64, validerTaillePhotosBase64 } from '@/services/photoService';
 import {
   creerPublicationAvecHistorique,
   getPublication,
@@ -164,6 +193,45 @@ const form = reactive({
 });
 const tenteEnvoi = ref(false);
 const enCours = ref(false);
+const inputPhotos = ref<HTMLInputElement | null>(null);
+const photos = ref<string[]>([]);
+const erreurPhoto = ref('');
+
+function ouvrirSelecteurPhotos(): void {
+  inputPhotos.value?.click();
+}
+
+async function surChangementPhotos(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const fichiers = Array.from(input.files ?? []);
+  input.value = '';
+  erreurPhoto.value = '';
+
+  if (!fichiers.length) return;
+  if (fichiers.length > NOMBRE_MAX_PHOTOS) {
+    erreurPhoto.value = `Tu peux ajouter au maximum ${NOMBRE_MAX_PHOTOS} photos.`;
+    return;
+  }
+
+  try {
+    for (const fichier of fichiers) {
+      const erreur = validerPhoto(fichier);
+      if (erreur) throw new Error(erreur);
+    }
+
+    const photosCompressees = await Promise.all(fichiers.map(compresserEtConvertirEnBase64));
+    validerTaillePhotosBase64(photosCompressees);
+    photos.value = photosCompressees;
+  } catch (e) {
+    erreurPhoto.value =
+      e instanceof Error ? e.message : 'Impossible de traiter les photos sélectionnées.';
+  }
+}
+
+function retirerPhoto(index: number): void {
+  photos.value.splice(index, 1);
+  erreurPhoto.value = '';
+}
 
 const erreurs = computed(() => ({
   objet: form.objet.trim() ? '' : "Le titre de l'objet est obligatoire",
@@ -189,6 +257,8 @@ onIonViewWillEnter(async () => {
       dateTrouve: aujourdhui.value,
       statut: 'perdu' as StatutType,
     });
+    photos.value = [];
+    erreurPhoto.value = '';
     return;
   }
 
@@ -206,6 +276,8 @@ onIonViewWillEnter(async () => {
     localisation: publication.localisation,
     dateTrouve: dateVersInput(publication.dateTrouve),
   });
+  photos.value = [...publication.photoUrls];
+  erreurPhoto.value = '';
   datePublication.value = dateVersInput(publication.datePublication);
 });
 
@@ -222,6 +294,7 @@ async function soumettre(): Promise<void> {
       villeId: form.villeId,
       localisation: form.localisation.trim(),
       dateTrouve: inputVersDate(form.dateTrouve),
+      photoUrls: photos.value,
     };
 
     let id: string;
@@ -247,5 +320,35 @@ async function soumettre(): Promise<void> {
 .formulaire {
   max-width: 720px;
   margin: 0 auto;
+}
+
+.photos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.photos__input {
+  display: none;
+}
+
+.photos__note {
+  font-size: 0.8rem;
+}
+
+.photos__apercus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.photos__apercus img {
+  display: block;
+  width: 120px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
 }
 </style>

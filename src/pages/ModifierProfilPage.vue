@@ -29,8 +29,11 @@
           <ion-button type="button" fill="outline" @click="ouvrirSelecteurPhoto">
             Changer la photo
           </ion-button>
-          <ion-note v-if="nouvellePhoto" color="success" class="photo__note">
-            {{ nouvellePhoto.name }}
+          <ion-note v-if="compressionEnCours" class="photo__note">
+            Compression de la photo en cours…
+          </ion-note>
+          <ion-note v-else-if="nomNouvellePhoto" color="success" class="photo__note">
+            {{ nomNouvellePhoto }} — photo compressée
           </ion-note>
           <ion-note v-if="erreurPhoto" color="danger" class="photo__note">
             {{ erreurPhoto }}
@@ -78,7 +81,12 @@
           <p class="erreur">{{ erreurs.telephone }}</p>
         </ion-text>
 
-        <ion-button type="submit" expand="block" class="ion-margin-top" :disabled="enCours">
+        <ion-button
+          type="submit"
+          expand="block"
+          class="ion-margin-top"
+          :disabled="enCours || compressionEnCours"
+        >
           <ion-spinner v-if="enCours" slot="start" name="dots" />
           {{ enCours ? 'Enregistrement…' : 'Enregistrer les modifications' }}
         </ion-button>
@@ -110,7 +118,7 @@ import {
 
 import { useAuth } from '@/composables/useAuth';
 import type { ModificationsUtilisateur } from '@/models/utilisateur.model';
-import { changerPhotoProfil } from '@/services/utilisateurService';
+import { preparerPhotoProfil, supprimerAnciennePhotoProfil } from '@/services/utilisateurService';
 import { validerPhoto } from '@/services/storageService';
 import { validerNom, validerTelephone, type ErreursFormulaire } from '@/utils/validation';
 import { afficherToastErreur, afficherToastSucces } from '@/utils/notifications';
@@ -124,14 +132,16 @@ const telephone = ref('');
 const erreurs = ref<ErreursFormulaire>({});
 
 const inputPhoto = ref<HTMLInputElement | null>(null);
-const nouvellePhoto = ref<File | null>(null);
-const apercu = ref('');
+const nouvellePhoto = ref<string | null>(null);
+const nomNouvellePhoto = ref('');
 const erreurPhoto = ref('');
 
 const chargement = ref(true);
 const enCours = ref(false);
+const compressionEnCours = ref(false);
+let numeroSelectionPhoto = 0;
 
-const photoAffichee = computed(() => apercu.value || profile.value?.photoUrl || '');
+const photoAffichee = computed(() => nouvellePhoto.value || profile.value?.photoUrl || '');
 const initiales = computed(() => {
   const source = nom.value || profile.value?.nom || user.value?.email || '?';
   return source.trim().charAt(0).toUpperCase();
@@ -141,16 +151,18 @@ const ouvrirSelecteurPhoto = () => {
   inputPhoto.value?.click();
 };
 
-/** Valide le fichier choisi et prépare l'aperçu avant l'enregistrement. */
-const surChangementPhoto = (event: Event): void => {
+/** Valide, compresse et prépare l'aperçu Base64 dès la sélection. */
+const surChangementPhoto = async (event: Event): Promise<void> => {
   const input = event.target as HTMLInputElement;
   const fichier = input.files?.[0] ?? null;
+  const selection = ++numeroSelectionPhoto;
 
   // Permet de resélectionner le même fichier après une erreur.
   input.value = '';
   nouvellePhoto.value = null;
-  apercu.value = '';
+  nomNouvellePhoto.value = '';
   erreurPhoto.value = '';
+  compressionEnCours.value = false;
 
   if (!fichier) return;
 
@@ -160,20 +172,29 @@ const surChangementPhoto = (event: Event): void => {
     return;
   }
 
-  nouvellePhoto.value = fichier;
-  const lecteur = new FileReader();
-  lecteur.onload = () => {
-    if (typeof lecteur.result === 'string') apercu.value = lecteur.result;
-  };
-  lecteur.readAsDataURL(fichier);
+  compressionEnCours.value = true;
+  try {
+    const photoBase64 = await preparerPhotoProfil(fichier);
+    if (selection !== numeroSelectionPhoto) return;
+    nouvellePhoto.value = photoBase64;
+    nomNouvellePhoto.value = fichier.name;
+  } catch (e) {
+    if (selection !== numeroSelectionPhoto) return;
+    erreurPhoto.value =
+      e instanceof Error ? e.message : 'Impossible de traiter la photo sélectionnée.';
+  } finally {
+    if (selection === numeroSelectionPhoto) compressionEnCours.value = false;
+  }
 };
 
 onIonViewWillEnter(async () => {
+  numeroSelectionPhoto += 1;
   chargement.value = true;
   erreurs.value = {};
   nouvellePhoto.value = null;
-  apercu.value = '';
+  nomNouvellePhoto.value = '';
   erreurPhoto.value = '';
+  compressionEnCours.value = false;
 
   if (!user.value) {
     chargement.value = false;
@@ -204,24 +225,22 @@ const enregistrer = async (): Promise<void> => {
 
   erreurs.value = nouvellesErreurs;
   if (Object.keys(erreurs.value).length > 0 || !user.value || enCours.value) return;
+  if (compressionEnCours.value) return;
 
   enCours.value = true;
   try {
+    const anciennePhotoUrl = profile.value?.photoUrl ?? '';
     const changements: ModificationsUtilisateur = {
       nom: nom.value.trim(),
       telephone: telephone.value.trim(),
     };
 
-    if (nouvellePhoto.value) {
-      // Envoi dans Storage + mise à jour de photoUrl dans Firestore.
-      changements.photoUrl = await changerPhotoProfil(
-        user.value.uid,
-        nouvellePhoto.value,
-        profile.value?.photoUrl,
-      );
-    }
+    if (nouvellePhoto.value) changements.photoUrl = nouvellePhoto.value;
 
     await mettreAJourProfil(user.value.uid, changements);
+    if (changements.photoUrl && anciennePhotoUrl !== changements.photoUrl) {
+      await supprimerAnciennePhotoProfil(anciennePhotoUrl);
+    }
     await afficherToastSucces('Profil mis à jour.');
     ionRouter.replace('/profil');
   } catch (e) {

@@ -38,3 +38,4 @@ Notes
 - Les règles Firestore conversations/messages étaient déjà présentes dans firestore.rules; je les ai conservées (compatibles avec le modèle implémenté).
 - npm run -s type-check passe. Le fichier non suivi txt.txt n’a pas été modifié.
 
+

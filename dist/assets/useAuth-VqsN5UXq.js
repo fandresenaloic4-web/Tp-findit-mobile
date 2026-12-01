@@ -1,0 +1,1 @@
+import{M as e,t}from"./index-Bwhse1zq.js";function n(){let n=t(),{user:r,profile:i,loading:a,authInitialized:o,error:s,isAuthenticated:c}=e(n);return{user:r,profile:i,loading:a,authInitialized:o,error:s,isAuthenticated:c,clearError:n.clearError,chargerProfil:n.chargerProfil,mettreAJourProfil:n.mettreAJourProfil,register:n.register,login:n.login,logout:n.logout}}export{n as t};
