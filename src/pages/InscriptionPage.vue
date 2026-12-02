@@ -78,26 +78,28 @@
           </label>
 
           <label class="inscription-field">
-            <span class="inscription-field__label">
-              Mot de passe
-              <button
-                type="button"
-                class="inscription-password-toggle"
-                @click="afficherMotDePasse = !afficherMotDePasse"
-              >
-                <ion-icon :icon="afficherMotDePasse ? eyeOffOutline : eyeOutline" />
-                {{ afficherMotDePasse ? 'Masquer' : 'Afficher' }}
-              </button>
-            </span>
+            <span class="inscription-field__label">Mot de passe</span>
             <span class="inscription-field__control">
               <ion-icon :icon="lockClosedOutline" />
               <ion-input
                 v-model="motDePasse"
                 :type="afficherMotDePasse ? 'text' : 'password'"
+                name="password"
                 autocomplete="new-password"
                 placeholder="6 caractères minimum"
                 aria-label="Mot de passe"
               />
+              <button
+                type="button"
+                class="inscription-password-toggle"
+                :aria-label="
+                  afficherMotDePasse ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                "
+                :aria-pressed="afficherMotDePasse"
+                @click.stop.prevent="afficherMotDePasse = !afficherMotDePasse"
+              >
+                <ion-icon :icon="afficherMotDePasse ? eyeOffOutline : eyeOutline" />
+              </button>
             </span>
             <ion-note v-if="erreurs.motDePasse" color="danger">{{ erreurs.motDePasse }}</ion-note>
             <span v-else class="inscription-password-hint">
@@ -399,6 +401,7 @@ const inscrire = async () => {
 }
 
 .inscription-field__control ion-input {
+  flex: 1 1 auto;
   min-width: 0;
   --color: #34384c;
   --placeholder-color: #7a8094;
@@ -412,15 +415,21 @@ const inscrire = async () => {
 }
 
 .inscription-password-toggle {
-  display: inline-flex;
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
   align-items: center;
-  gap: 4px;
+  justify-items: center;
+  margin-left: auto;
   padding: 0;
   border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--inscription-primary);
   font: inherit;
-  font-size: 0.66rem;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .inscription-password-toggle ion-icon {

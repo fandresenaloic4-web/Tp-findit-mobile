@@ -23,19 +23,13 @@ export async function registerUser(
 ): Promise<User> {
   const { user } = await createUserWithEmailAndPassword(auth, email, password);
 
-  // Le compte Firebase est créé : une erreur Firestore ne doit pas être
-  // signalée comme un échec d'inscription (sinon l'utilisateur reste sur le formulaire).
-  try {
-    await setDoc(doc(db, COLLECTIONS.utilisateurs, user.uid), {
-      nom: profile.nom,
-      email: user.email,
-      telephone: profile.telephone,
-      photoUrl: profile.photoUrl,
-      dateCreation: serverTimestamp(),
-    });
-  } catch (profileError) {
-    console.error('Erreur lors de la création du profil :', profileError);
-  }
+  await setDoc(doc(db, COLLECTIONS.utilisateurs, user.uid), {
+    nom: profile.nom,
+    email: user.email,
+    telephone: profile.telephone,
+    photoUrl: profile.photoUrl,
+    dateCreation: serverTimestamp(),
+  });
 
   return user;
 }

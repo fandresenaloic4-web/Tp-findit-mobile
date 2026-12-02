@@ -37,13 +37,7 @@
           </label>
 
           <label class="connexion-field">
-            <span class="connexion-field__label">
-              Mot de passe
-              <span class="connexion-field__toggle">
-                <ion-checkbox v-model="afficherMotDePasse" />
-                Afficher
-              </span>
-            </span>
+            <span class="connexion-field__label"> Mot de passe </span>
             <span class="connexion-field__control">
               <ion-icon :icon="keyOutline" />
               <ion-input
@@ -108,7 +102,6 @@
 import { ref } from 'vue';
 import {
   IonButton,
-  IonCheckbox,
   IonContent,
   IonHeader,
   IonIcon,
@@ -313,26 +306,10 @@ async function reinitialiserMotDePasse(): Promise<void> {
   font-weight: 700;
 }
 
-.connexion-field__label > span:not(.connexion-field__toggle) {
+.connexion-field__label > span {
   color: #85899b;
   font-size: 0.61rem;
   font-weight: 500;
-}
-
-.connexion-field__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #555a70;
-  font-size: 0.64rem;
-  font-weight: 500;
-}
-
-.connexion-field__toggle ion-checkbox {
-  --size: 14px;
-  --checkbox-background-checked: var(--connexion-primary);
-  --border-radius: 3px;
-  margin: 0;
 }
 
 .connexion-field__control {

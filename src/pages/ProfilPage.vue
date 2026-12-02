@@ -15,52 +15,38 @@
         <ion-spinner name="dots" />
       </div>
 
-      <div v-else-if="!profile" class="ion-text-center profil__vide">
-        <p>Aucun profil trouvé pour ce compte.</p>
-        <ion-button @click="naviguer('/profil/modifier')">Créer mon profil</ion-button>
-      </div>
-
       <div v-else class="profil">
         <div class="profil__avatar">
           <ion-avatar>
-            <img v-if="profile.photoUrl" :src="profile.photoUrl" alt="Photo de profil" />
+            <img v-if="profile?.photoUrl" :src="profile.photoUrl" alt="Photo de profil" />
             <span v-else class="profil__initiales">{{ initiales }}</span>
           </ion-avatar>
         </div>
 
-        <h1 class="profil__nom">{{ profile.nom || 'Utilisateur' }}</h1>
-        <p class="profil__email">{{ profile.email || user?.email }}</p>
+        <h1 class="profil__nom">{{ profile?.nom || 'Utilisateur' }}</h1>
+        <p class="profil__email">{{ profile?.email || user?.email }}</p>
 
         <ion-list>
           <ion-item>
             <ion-label>
               <p class="profil__libelle">Nom</p>
-              <strong>{{ profile.nom || 'Non renseigné' }}</strong>
+              <strong>{{ profile?.nom || 'Non renseigné' }}</strong>
             </ion-label>
           </ion-item>
           <ion-item>
             <ion-label>
               <p class="profil__libelle">Adresse e-mail</p>
-              <strong>{{ profile.email || user?.email || 'Non renseignée' }}</strong>
+              <strong>{{ profile?.email || user?.email || 'Non renseignée' }}</strong>
             </ion-label>
           </ion-item>
           <ion-item>
             <ion-label>
               <p class="profil__libelle">Téléphone</p>
-              <strong>{{ profile.telephone || 'Non renseigné' }}</strong>
-            </ion-label>
-          </ion-item>
-          <ion-item>
-            <ion-label>
-              <p class="profil__libelle">Photo de profil</p>
-              <strong>{{ profile.photoUrl ? 'Photo téléversée' : 'Aucune photo' }}</strong>
+              <strong>{{ profile?.telephone || 'Non renseigné' }}</strong>
             </ion-label>
           </ion-item>
         </ion-list>
 
-        <ion-button expand="block" class="ion-margin-top" @click="naviguer('/profil/modifier')">
-          Modifier mon profil
-        </ion-button>
         <ion-button expand="block" fill="outline" @click="naviguer('/mes-publications')">
           Mes publications
         </ion-button>
@@ -175,9 +161,5 @@ ion-avatar {
   color: var(--ion-color-medium);
   font-size: 0.8rem;
   margin-bottom: 0.2rem;
-}
-
-.profil__vide {
-  padding-top: 2rem;
 }
 </style>
