@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -7,6 +8,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   where,
@@ -196,6 +198,47 @@ export async function envoyerMessage(
   });
 
   await batch.commit();
+}
+
+/** Supprime un message envoyé par l'utilisateur et répare le résumé s'il s'agissait du dernier. */
+export async function supprimerMessage(
+  conversationId: string,
+  messageId: string,
+  utilisateurId: string,
+): Promise<void> {
+  if (!conversationId.trim() || !messageId.trim() || !utilisateurId.trim()) {
+    throw new Error('La conversation, le message et l’utilisateur sont obligatoires.');
+  }
+
+  const conversationRef = doc(db, COLLECTIONS.conversations, conversationId);
+  const messageRef = doc(conversationRef, SOUS_COLLECTIONS.messages, messageId);
+  const messageSnapshot = await getDoc(messageRef);
+  if (!messageSnapshot.exists()) {
+    throw new Error('Le message à supprimer est introuvable.');
+  }
+  if (lireChaine(messageSnapshot.data(), 'expediteurId') !== utilisateurId) {
+    throw new Error('Vous ne pouvez supprimer que vos propres messages.');
+  }
+
+  await deleteDoc(messageRef);
+  const dernierMessage = await getDernierMessageConversation(conversationId);
+
+  await runTransaction(db, async (transaction) => {
+    const conversationSnapshot = await transaction.get(conversationRef);
+    if (
+      !conversationSnapshot.exists() ||
+      lireChaine(conversationSnapshot.data(), 'dernierMessageId') !== messageId
+    ) {
+      return;
+    }
+
+    transaction.update(conversationRef, {
+      dernierMessage: dernierMessage?.contenu || (dernierMessage?.photoUrl ? '📷 Photo' : ''),
+      dernierMessageId: dernierMessage?.id ?? '',
+      dernierExpediteurId: dernierMessage?.expediteurId ?? '',
+      dateDernierMessage: dernierMessage?.dateEnvoi ?? serverTimestamp(),
+    });
+  });
 }
 
 /** Marque comme lus les messages reçus non lus dans la conversation. */

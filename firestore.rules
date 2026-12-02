@@ -88,7 +88,8 @@ service cloud.firestore {
           && request.resource.data.expediteurId == request.auth.uid;
         allow update: if estParticipantConversation(conversationId)
           && request.resource.data.expediteurId == resource.data.expediteurId;
-        allow delete: if false;
+        allow delete: if estParticipantConversation(conversationId)
+          && resource.data.expediteurId == request.auth.uid;
       }
     }
   }

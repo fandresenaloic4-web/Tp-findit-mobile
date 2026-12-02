@@ -1,1 +1,0 @@
-import{pt as e,y as t}from"./index-B7TvTZXW.js";async function n(n){await(await e.create({message:n,duration:t.erreur,color:`danger`})).present()}async function r(n){await(await e.create({message:n,duration:t.succes,color:`success`})).present()}export{r as n,n as t};

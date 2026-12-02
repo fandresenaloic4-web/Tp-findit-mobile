@@ -57,7 +57,6 @@
 import { computed, ref } from 'vue';
 import {
   IonAvatar,
-  IonBackButton,
   IonButton,
   IonButtons,
   IonContent,
@@ -67,7 +66,6 @@ import {
   IonList,
   IonPage,
   IonSpinner,
-  IonTitle,
   IonToolbar,
   onIonViewWillEnter,
   useIonRouter,

@@ -82,7 +82,7 @@
                   loading="lazy"
                 />
                 <p v-if="message.contenu">{{ message.contenu }}</p>
-                <span class="discussion-message__meta">
+                <div class="discussion-message__meta">
                   {{ heureMessage(message.dateEnvoi) }}
                   <ion-icon
                     v-if="message.expediteurId === uid"
@@ -90,7 +90,18 @@
                     :icon="message.lu ? checkmarkDoneOutline : checkmarkOutline"
                     :aria-label="message.lu ? 'Lu' : 'Envoyé'"
                   />
-                </span>
+                  <ion-button
+                    v-if="message.expediteurId === uid"
+                    class="discussion-message__delete"
+                    fill="clear"
+                    :disabled="messageSuppressionEnCours !== ''"
+                    :aria-label="`Supprimer le message envoyé à ${heureMessage(message.dateEnvoi)}`"
+                    @click.stop="confirmerSuppressionMessage(message)"
+                  >
+                    <ion-spinner v-if="messageSuppressionEnCours === message.id" name="dots" />
+                    <ion-icon v-else :icon="trashOutline" />
+                  </ion-button>
+                </div>
               </div>
             </div>
           </template>
@@ -98,7 +109,7 @@
       </template>
     </ion-content>
 
-    <ion-footer v-if="!chargement && !erreur" class="discussion-footer">
+    <ion-footer class="discussion-footer">
       <ion-toolbar>
         <form class="discussion-composer" @submit.prevent="soumettre">
           <input
@@ -114,7 +125,8 @@
             <span>Photo prête à envoyer</span>
             <ion-button
               type="button"
-              fill="clear"
+              class="discussion-composer__remove"
+              fill="solid"
               aria-label="Retirer la photo"
               :disabled="envoiEnCours || compressionPhotoEnCours"
               @click="retirerPhoto"
@@ -143,7 +155,7 @@
               class="discussion-composer__attachment"
               fill="clear"
               aria-label="Prendre une photo"
-              :disabled="envoiEnCours || compressionPhotoEnCours"
+              :disabled="chargement || envoiEnCours || compressionPhotoEnCours"
               @click="prendrePhoto"
             >
               <ion-icon :icon="cameraOutline" />
@@ -153,7 +165,7 @@
               class="discussion-composer__attachment"
               fill="clear"
               aria-label="Choisir une photo dans la galerie"
-              :disabled="envoiEnCours || compressionPhotoEnCours"
+              :disabled="chargement || envoiEnCours || compressionPhotoEnCours"
               @click="ouvrirSelecteurPhoto"
             >
               <ion-icon :icon="imagesOutline" />
@@ -162,7 +174,7 @@
               v-model="nouveauMessage"
               class="discussion-composer__input"
               placeholder="Écris ton message..."
-              :disabled="envoiEnCours || compressionPhotoEnCours"
+              :disabled="chargement || envoiEnCours || compressionPhotoEnCours"
               :rows="1"
               :auto-grow="true"
               aria-label="Message"
@@ -173,6 +185,7 @@
               class="discussion-composer__send"
               :disabled="
                 envoiEnCours ||
+                chargement ||
                 compressionPhotoEnCours ||
                 (!nouveauMessage.trim() && !photoSelectionnee)
               "
@@ -203,6 +216,7 @@ import {
   IonSpinner,
   IonTextarea,
   IonToolbar,
+  alertController,
   onIonViewWillEnter,
   useIonRouter,
 } from '@ionic/vue';
@@ -216,6 +230,7 @@ import {
   imagesOutline,
   personCircleOutline,
   sendOutline,
+  trashOutline,
 } from 'ionicons/icons';
 import BadgeStatut from '@/components/BadgeStatut.vue';
 import { useAuth } from '@/composables/useAuth';
@@ -226,7 +241,8 @@ import { getPublication, ouvrirCameraTelephone } from '@/services/publicationSer
 import { compresserEtConvertirEnBase64 } from '@/services/photoService';
 import { validerPhoto } from '@/services/storageService';
 import { getUtilisateur } from '@/services/utilisateurService';
-import { afficherToastErreur } from '@/utils/notifications';
+import { supprimerMessage } from '@/services/messageService';
+import { afficherToastErreur, afficherToastSucces } from '@/utils/notifications';
 import { useReferentiels } from '@/composables/usePublications';
 
 const route = useRoute();
@@ -242,6 +258,7 @@ const inputPhoto = ref<HTMLInputElement | null>(null);
 const photoSelectionnee = ref('');
 const compressionPhotoEnCours = ref(false);
 const erreurPhoto = ref('');
+const messageSuppressionEnCours = ref('');
 const autreUtilisateur = ref<Utilisateur | null>(null);
 const publication = ref<Publication | null>(null);
 
@@ -378,6 +395,36 @@ function retirerPhoto(): void {
   erreurPhoto.value = '';
 }
 
+async function confirmerSuppressionMessage(
+  message: (typeof messages.value)[number],
+): Promise<void> {
+  const alerte = await alertController.create({
+    header: 'Supprimer ce message ?',
+    message: 'Cette action supprimera définitivement le message pour tous les participants.',
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      {
+        text: 'Supprimer',
+        role: 'destructive',
+        handler: async () => {
+          if (messageSuppressionEnCours.value) return false;
+          messageSuppressionEnCours.value = message.id;
+          try {
+            await supprimerMessage(conversationId.value, message.id, uid.value);
+            await afficherToastSucces('Message supprimé.');
+          } catch (e) {
+            console.error(e);
+            await afficherToastErreur('La suppression du message a échoué.');
+          } finally {
+            messageSuppressionEnCours.value = '';
+          }
+        },
+      },
+    ],
+  });
+  await alerte.present();
+}
+
 watch(conversation, () => {
   void chargerContexte();
 });
@@ -422,11 +469,11 @@ onIonViewWillEnter(async () => {
 
 <style scoped>
 .discussion-page {
-  --chat-primary: #5046e5;
+  --chat-primary: var(--ion-color-primary, #3880ff);
   --chat-ink: #1d2137;
   --chat-muted: #777d91;
   --chat-background: #f8f7fd;
-  --chat-surface: #fff;
+  --chat-surface: var(--ion-background-color, #fff);
 }
 
 .discussion-header ion-toolbar {
@@ -670,6 +717,17 @@ onIonViewWillEnter(async () => {
   opacity: 0.75;
 }
 
+.discussion-message__delete {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  margin: 0 0 0 2px;
+  --color: #fff;
+  --padding-start: 0;
+  --padding-end: 0;
+  font-size: 0.8rem;
+}
+
 .discussion-message__meta ion-icon {
   font-size: 0.76rem;
 }
@@ -708,16 +766,19 @@ onIonViewWillEnter(async () => {
 }
 
 .discussion-footer {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
   border-top: 1px solid #ecebf4;
-  background: #fff;
+  background: var(--chat-surface);
 }
 
 .discussion-footer ion-toolbar {
-  --background: #fff;
+  --background: var(--chat-surface);
   --padding-start: 10px;
   --padding-end: 10px;
-  --padding-top: 5px;
-  --padding-bottom: max(5px, env(safe-area-inset-bottom));
+  --padding-top: 7px;
+  --padding-bottom: 7px;
 }
 
 .discussion-composer {
@@ -735,6 +796,7 @@ onIonViewWillEnter(async () => {
   display: flex;
   width: fit-content;
   max-width: 100%;
+  min-height: 52px;
   align-items: center;
   gap: 8px;
   padding: 5px 8px;
@@ -747,15 +809,24 @@ onIonViewWillEnter(async () => {
 .discussion-composer__preview img {
   width: 42px;
   height: 42px;
+  flex: 0 0 auto;
   border-radius: 6px;
   object-fit: cover;
 }
 
-.discussion-composer__preview ion-button {
-  width: 28px;
-  height: 28px;
+.discussion-composer__remove {
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
   margin: 0;
-  --color: #777d91;
+  --background: var(--ion-color-danger, #eb445a);
+  --background-hover: var(--ion-color-danger-shade, #cf3c4f);
+  --border-radius: 50%;
+  --color: #fff;
+  --padding-start: 0;
+  --padding-end: 0;
+  font-size: 1.15rem;
 }
 
 .discussion-composer__error,
@@ -766,50 +837,65 @@ onIonViewWillEnter(async () => {
 
 .discussion-composer__row {
   display: flex;
+  min-width: 0;
   align-items: flex-end;
-  gap: 4px;
+  gap: 3px;
 }
 
 .discussion-composer__emoji {
   width: 38px;
+  min-width: 38px;
   height: 38px;
   flex: 0 0 auto;
   margin: 0;
-  --color: #777d91;
+  --padding-start: 0;
+  --padding-end: 0;
+  --color: var(--ion-color-medium, #777d91);
   font-size: 1.2rem;
 }
 
 .discussion-composer__attachment {
-  width: 34px;
+  width: 38px;
+  min-width: 38px;
   height: 38px;
   flex: 0 0 auto;
   margin: 0;
-  --color: #777d91;
+  --padding-start: 0;
+  --padding-end: 0;
+  --color: var(--ion-color-primary, #3880ff);
   font-size: 1.15rem;
 }
 
 .discussion-composer__input {
+  display: block;
   min-width: 0;
   flex: 1;
   max-height: 110px;
   padding: 3px 12px;
-  border: 1px solid #eeedf5;
+  border: 1px solid var(--ion-color-step-150, #e1e4eb);
   border-radius: 20px;
-  background: #f4f4fa;
-  --color: #34384c;
-  --placeholder-color: #83889a;
+  background: var(--ion-background-color, #f8f9fc);
+  --color: var(--ion-text-color, #34384c);
+  --placeholder-color: var(--ion-color-medium, #83889a);
   --placeholder-opacity: 1;
   font-size: 0.76rem;
 }
 
+.discussion-composer__input:focus-within {
+  border-color: var(--ion-color-primary, #3880ff);
+}
+
 .discussion-composer__send {
   width: 38px;
+  min-width: 38px;
   height: 38px;
   flex: 0 0 auto;
   margin: 0;
   --background: var(--chat-primary);
   --border-radius: 50%;
   --color: #fff;
+  --padding-start: 0;
+  --padding-end: 0;
   font-size: 1rem;
 }
 
@@ -839,7 +925,8 @@ onIonViewWillEnter(async () => {
   .discussion-composer__emoji,
   .discussion-composer__attachment,
   .discussion-composer__send {
-    width: 34px;
+    width: 36px;
+    min-width: 36px;
     height: 36px;
   }
 }
