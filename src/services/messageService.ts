@@ -53,6 +53,7 @@ function versMessage(
     id: snapshot.id,
     expediteurId: lireChaine(donnees, 'expediteurId'),
     contenu: lireChaine(donnees, 'contenu'),
+    photoUrl: lireChaine(donnees, 'photoUrl'),
     dateEnvoi: toDate(donnees.dateEnvoi),
     lu: donnees.lu === true,
   };
@@ -165,10 +166,14 @@ export async function envoyerMessage(
   conversationId: string,
   expediteurId: string,
   contenu: string,
+  photoUrl = '',
 ): Promise<void> {
   const texte = contenu.trim();
-  if (!texte) {
-    throw new Error('Le message ne peut pas être vide.');
+  if (!texte && !photoUrl) {
+    throw new Error('Le message doit contenir du texte ou une photo.');
+  }
+  if (photoUrl && !photoUrl.startsWith('data:image/')) {
+    throw new Error('La photo du message est invalide.');
   }
 
   const conversationRef = doc(db, COLLECTIONS.conversations, conversationId);
@@ -178,12 +183,13 @@ export async function envoyerMessage(
   batch.set(messageRef, {
     expediteurId,
     contenu: texte,
+    photoUrl,
     dateEnvoi: serverTimestamp(),
     lu: false,
   });
 
   batch.update(conversationRef, {
-    dernierMessage: texte,
+    dernierMessage: texte || '📷 Photo',
     dernierMessageId: messageRef.id,
     dernierExpediteurId: expediteurId,
     dateDernierMessage: serverTimestamp(),

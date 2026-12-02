@@ -103,13 +103,18 @@ export function useDiscussion() {
     }
   }
 
-  async function envoyer(conversationId: string, expediteurId: string, contenu: string): Promise<boolean> {
+  async function envoyer(
+    conversationId: string,
+    expediteurId: string,
+    contenu: string,
+    photoUrl = '',
+  ): Promise<boolean> {
     const texte = contenu.trim();
-    if (!texte) return false;
+    if (!texte && !photoUrl) return false;
 
     envoiEnCours.value = true;
     try {
-      await envoyerMessage(conversationId, expediteurId, texte);
+      await envoyerMessage(conversationId, expediteurId, texte, photoUrl);
       return true;
     } catch (e) {
       console.error(e);

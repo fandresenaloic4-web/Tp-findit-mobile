@@ -59,24 +59,11 @@ npm run deploy:firebase
 
 ⚠️ Si les listes de catégories/villes restent vides alors que les documents existent dans Firestore, c’est que `firestore.rules` n’est pas déployée : la lecture côté client est alors refusée (`403 Missing or insufficient permissions`).
 
-### Photos / Firebase Storage (désactivé)
+### Photos
 
-Pour rester sur l’offre **Spark gratuite**, l’envoi de photos est volontairement désactivé. Les publications sont créées sans image (`photoUrls: []`) et les cartes affichent « Pas de photo ».
+Les photos des publications et des messages sont redimensionnées et compressées en JPEG avec `src/services/photoService.ts`, puis enregistrées en Base64 dans Firestore. Les publications acceptent jusqu’à cinq photos (750 Ko au total) et les messages une photo chacun. Cette méthode ne nécessite pas de bucket Firebase Storage ni de compte Blaze.
 
-Aucun bucket Storage ni compte Blaze n’est nécessaire pour publier un objet.
-
-Si tu décides plus tard de réactiver les photos, il faudra :
-
-1. passer le projet en **Blaze** et créer le bucket `findit-54810.firebasestorage.app` dans la console Firebase ;
-2. appliquer le CORS :
-   ```bash
-   gsutil cors set storage.cors.json gs://findit-54810.firebasestorage.app
-   ```
-3. redéployer les règles :
-   ```bash
-   npm run deploy:firebase
-   ```
-4. réintégrer l’upload dans `PublierObjetPage.vue` (le service `src/services/storageService.ts` est conservé à cet effet).
+`src/services/storageService.ts` contient encore des utilitaires pour un éventuel stockage externe, mais il n’est pas utilisé pour les photos des publications ou des messages.
 
 ## Données de test (Madagascar)
 

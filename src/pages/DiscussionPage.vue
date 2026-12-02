@@ -74,7 +74,14 @@
                 <span v-else>{{ initialesAutreUtilisateur }}</span>
               </span>
               <div class="discussion-message__bubble">
-                <p>{{ message.contenu }}</p>
+                <img
+                  v-if="message.photoUrl"
+                  class="discussion-message__photo"
+                  :src="message.photoUrl"
+                  alt="Photo envoyée dans la conversation"
+                  loading="lazy"
+                />
+                <p v-if="message.contenu">{{ message.contenu }}</p>
                 <span class="discussion-message__meta">
                   {{ heureMessage(message.dateEnvoi) }}
                   <ion-icon
@@ -94,34 +101,87 @@
     <ion-footer v-if="!chargement && !erreur" class="discussion-footer">
       <ion-toolbar>
         <form class="discussion-composer" @submit.prevent="soumettre">
-          <ion-button
-            type="button"
-            class="discussion-composer__emoji"
-            fill="clear"
-            aria-label="Ajouter un sourire"
-            @click="ajouterEmoji"
-          >
-            <ion-icon :icon="happyOutline" />
-          </ion-button>
-          <ion-textarea
-            v-model="nouveauMessage"
-            class="discussion-composer__input"
-            placeholder="Écris ton message..."
-            :disabled="envoiEnCours"
-            :rows="1"
-            :auto-grow="true"
-            aria-label="Message"
-            @keydown.enter.exact.prevent="soumettre"
+          <input
+            ref="inputPhoto"
+            class="discussion-composer__file"
+            type="file"
+            accept="image/*"
+            aria-label="Choisir une photo"
+            @change="surChangementPhoto"
           />
-          <ion-button
-            type="submit"
-            class="discussion-composer__send"
-            :disabled="envoiEnCours || !nouveauMessage.trim()"
-            aria-label="Envoyer le message"
-          >
-            <ion-spinner v-if="envoiEnCours" name="dots" />
-            <ion-icon v-else :icon="sendOutline" />
-          </ion-button>
+          <div v-if="photoSelectionnee" class="discussion-composer__preview">
+            <img :src="photoSelectionnee" alt="Aperçu de la photo à envoyer" />
+            <span>Photo prête à envoyer</span>
+            <ion-button
+              type="button"
+              fill="clear"
+              aria-label="Retirer la photo"
+              :disabled="envoiEnCours || compressionPhotoEnCours"
+              @click="retirerPhoto"
+            >
+              <ion-icon :icon="closeCircleOutline" />
+            </ion-button>
+          </div>
+          <ion-note v-if="erreurPhoto" class="discussion-composer__error" color="danger">
+            {{ erreurPhoto }}
+          </ion-note>
+          <ion-note v-else-if="compressionPhotoEnCours" class="discussion-composer__notice">
+            Compression de la photo en cours…
+          </ion-note>
+          <div class="discussion-composer__row">
+            <ion-button
+              type="button"
+              class="discussion-composer__emoji"
+              fill="clear"
+              aria-label="Ajouter un sourire"
+              @click="ajouterEmoji"
+            >
+              <ion-icon :icon="happyOutline" />
+            </ion-button>
+            <ion-button
+              type="button"
+              class="discussion-composer__attachment"
+              fill="clear"
+              aria-label="Prendre une photo"
+              :disabled="envoiEnCours || compressionPhotoEnCours"
+              @click="prendrePhoto"
+            >
+              <ion-icon :icon="cameraOutline" />
+            </ion-button>
+            <ion-button
+              type="button"
+              class="discussion-composer__attachment"
+              fill="clear"
+              aria-label="Choisir une photo dans la galerie"
+              :disabled="envoiEnCours || compressionPhotoEnCours"
+              @click="ouvrirSelecteurPhoto"
+            >
+              <ion-icon :icon="imagesOutline" />
+            </ion-button>
+            <ion-textarea
+              v-model="nouveauMessage"
+              class="discussion-composer__input"
+              placeholder="Écris ton message..."
+              :disabled="envoiEnCours || compressionPhotoEnCours"
+              :rows="1"
+              :auto-grow="true"
+              aria-label="Message"
+              @keydown.enter.exact.prevent="soumettre"
+            />
+            <ion-button
+              type="submit"
+              class="discussion-composer__send"
+              :disabled="
+                envoiEnCours ||
+                compressionPhotoEnCours ||
+                (!nouveauMessage.trim() && !photoSelectionnee)
+              "
+              aria-label="Envoyer le message"
+            >
+              <ion-spinner v-if="envoiEnCours" name="dots" />
+              <ion-icon v-else :icon="sendOutline" />
+            </ion-button>
+          </div>
         </form>
       </ion-toolbar>
     </ion-footer>
@@ -150,6 +210,8 @@ import {
   checkmarkDoneOutline,
   checkmarkOutline,
   chevronForwardOutline,
+  cameraOutline,
+  closeCircleOutline,
   happyOutline,
   imagesOutline,
   personCircleOutline,
@@ -160,7 +222,9 @@ import { useAuth } from '@/composables/useAuth';
 import { useDiscussion } from '@/composables/useMessages';
 import type { Publication } from '@/models/publication.model';
 import type { Utilisateur } from '@/models/utilisateur.model';
-import { getPublication } from '@/services/publicationService';
+import { getPublication, ouvrirCameraTelephone } from '@/services/publicationService';
+import { compresserEtConvertirEnBase64 } from '@/services/photoService';
+import { validerPhoto } from '@/services/storageService';
 import { getUtilisateur } from '@/services/utilisateurService';
 import { afficherToastErreur } from '@/utils/notifications';
 import { useReferentiels } from '@/composables/usePublications';
@@ -174,6 +238,10 @@ const { chargerReferentiels, libelleVille } = useReferentiels();
 
 const contentRef = ref<InstanceType<typeof IonContent> | null>(null);
 const nouveauMessage = ref('');
+const inputPhoto = ref<HTMLInputElement | null>(null);
+const photoSelectionnee = ref('');
+const compressionPhotoEnCours = ref(false);
+const erreurPhoto = ref('');
 const autreUtilisateur = ref<Utilisateur | null>(null);
 const publication = ref<Publication | null>(null);
 
@@ -265,6 +333,51 @@ function ajouterEmoji(): void {
   nouveauMessage.value = `${nouveauMessage.value}${nouveauMessage.value ? ' ' : ''}😊`;
 }
 
+function ouvrirSelecteurPhoto(): void {
+  inputPhoto.value?.click();
+}
+
+async function surChangementPhoto(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement;
+  const fichier = input.files?.[0] ?? null;
+  input.value = '';
+  if (fichier) await preparerPhoto(fichier);
+}
+
+async function prendrePhoto(): Promise<void> {
+  erreurPhoto.value = '';
+  try {
+    const fichier = await ouvrirCameraTelephone();
+    if (fichier) await preparerPhoto(fichier);
+  } catch (e) {
+    erreurPhoto.value =
+      e instanceof Error ? e.message : 'Impossible de prendre une photo avec la caméra.';
+  }
+}
+
+async function preparerPhoto(fichier: File): Promise<void> {
+  erreurPhoto.value = '';
+  const erreur = validerPhoto(fichier);
+  if (erreur) {
+    erreurPhoto.value = erreur;
+    return;
+  }
+
+  compressionPhotoEnCours.value = true;
+  try {
+    photoSelectionnee.value = await compresserEtConvertirEnBase64(fichier);
+  } catch (e) {
+    erreurPhoto.value = e instanceof Error ? e.message : 'Impossible de traiter cette photo.';
+  } finally {
+    compressionPhotoEnCours.value = false;
+  }
+}
+
+function retirerPhoto(): void {
+  photoSelectionnee.value = '';
+  erreurPhoto.value = '';
+}
+
 watch(conversation, () => {
   void chargerContexte();
 });
@@ -275,11 +388,21 @@ watch(messages, () => {
 
 async function soumettre(): Promise<void> {
   const texte = nouveauMessage.value.trim();
-  if (!texte || !conversationId.value || !uid.value || envoiEnCours.value) return;
+  const photo = photoSelectionnee.value;
+  if (
+    (!texte && !photo) ||
+    !conversationId.value ||
+    !uid.value ||
+    envoiEnCours.value ||
+    compressionPhotoEnCours.value
+  )
+    return;
 
-  const ok = await envoyer(conversationId.value, uid.value, texte);
+  const ok = await envoyer(conversationId.value, uid.value, texte, photo);
   if (ok) {
     nouveauMessage.value = '';
+    photoSelectionnee.value = '';
+    erreurPhoto.value = '';
     await defilerBas();
   } else {
     await afficherToastErreur('Le message n’a pas pu être envoyé.');
@@ -289,6 +412,8 @@ async function soumettre(): Promise<void> {
 onIonViewWillEnter(async () => {
   if (!conversationId.value || !uid.value) return;
   nouveauMessage.value = '';
+  photoSelectionnee.value = '';
+  erreurPhoto.value = '';
   await charger(conversationId.value, uid.value);
   await chargerContexte();
   await defilerBas();
@@ -527,6 +652,14 @@ onIonViewWillEnter(async () => {
   white-space: pre-wrap;
 }
 
+.discussion-message__photo {
+  display: block;
+  width: min(100%, 360px);
+  max-height: 360px;
+  border-radius: 9px;
+  object-fit: contain;
+}
+
 .discussion-message__meta {
   display: flex;
   align-items: center;
@@ -588,11 +721,53 @@ onIonViewWillEnter(async () => {
 }
 
 .discussion-composer {
-  display: flex;
+  display: grid;
   width: min(100%, 820px);
-  align-items: flex-end;
-  gap: 7px;
+  gap: 8px;
   margin: 0 auto;
+}
+
+.discussion-composer__file {
+  display: none;
+}
+
+.discussion-composer__preview {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid #eeedf5;
+  border-radius: 10px;
+  color: #777d91;
+  font-size: 0.68rem;
+}
+
+.discussion-composer__preview img {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.discussion-composer__preview ion-button {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  --color: #777d91;
+}
+
+.discussion-composer__error,
+.discussion-composer__notice {
+  padding: 0 8px;
+  font-size: 0.68rem;
+}
+
+.discussion-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
 }
 
 .discussion-composer__emoji {
@@ -602,6 +777,15 @@ onIonViewWillEnter(async () => {
   margin: 0;
   --color: #777d91;
   font-size: 1.2rem;
+}
+
+.discussion-composer__attachment {
+  width: 34px;
+  height: 38px;
+  flex: 0 0 auto;
+  margin: 0;
+  --color: #777d91;
+  font-size: 1.15rem;
 }
 
 .discussion-composer__input {
@@ -653,6 +837,7 @@ onIonViewWillEnter(async () => {
   }
 
   .discussion-composer__emoji,
+  .discussion-composer__attachment,
   .discussion-composer__send {
     width: 34px;
     height: 36px;
