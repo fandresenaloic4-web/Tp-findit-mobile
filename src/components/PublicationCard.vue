@@ -89,8 +89,12 @@ const emit = defineEmits<{
 
 <style scoped>
 .publication-card {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
   overflow: hidden;
-  margin: 0 0 16px;
+  margin: 0;
   border-radius: 17px;
   background: #fff;
   box-shadow: 0 5px 20px rgb(34 38 68 / 7%);
@@ -143,14 +147,14 @@ const emit = defineEmits<{
 .publication-card__visual {
   position: relative;
   overflow: hidden;
+  aspect-ratio: 16 / 10;
   background: #efeff5;
 }
 
 .publication-card__image {
   display: block;
   width: 100%;
-  max-height: 420px;
-  aspect-ratio: 1 / 1;
+  height: 100%;
   object-fit: cover;
 }
 
@@ -187,6 +191,9 @@ const emit = defineEmits<{
 }
 
 .publication-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   padding: 11px 14px 14px;
 }
 
@@ -244,7 +251,8 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 5px;
+  margin-top: auto;
+  padding-top: 7px;
   color: #5148dc;
   font-size: 0.76rem;
   font-weight: 700;

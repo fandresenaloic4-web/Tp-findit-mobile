@@ -47,7 +47,7 @@
 
       <ion-router-outlet class="application__contenu" />
 
-      <nav class="navigation-bas" aria-label="Navigation principale">
+      <nav v-if="afficherNavigationBas" class="navigation-bas" aria-label="Navigation principale">
         <RouterLink
           v-for="raccourci in raccourcis"
           :key="raccourci.chemin"
@@ -98,6 +98,9 @@ const nomUtilisateur = computed(
 );
 
 const afficherEntete = computed(() => route.path !== '/connexion' && route.path !== '/inscription');
+const afficherNavigationBas = computed(
+  () => route.path !== '/connexion' && route.path !== '/inscription',
+);
 
 const titreEspace = computed(() => {
   if (route.path.startsWith('/conversations') || route.path.startsWith('/discussion/')) {
@@ -116,6 +119,7 @@ const titreEspace = computed(() => {
 
 const estActif = (chemin: string): boolean => {
   if (chemin === '/publications' && route.path.startsWith('/publication/')) return true;
+  if (chemin === '/conversations' && route.path.startsWith('/discussion/')) return true;
   return route.path === chemin || route.path.startsWith(`${chemin}/`);
 };
 
@@ -270,6 +274,13 @@ onBeforeUnmount(() => arreterNotifications?.());
   position: relative;
   min-height: 0;
   flex: 1 1 auto;
+}
+
+.publication-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: stretch;
+  gap: 14px;
 }
 
 .navigation-bas {

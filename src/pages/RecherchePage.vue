@@ -42,14 +42,16 @@
         </div>
 
         <template v-else>
-          <publication-card
-            v-for="publication in resultats"
-            :key="publication.id"
-            :publication="publication"
-            :categorie="libelleCategorie(publication.categorieId)"
-            :ville="libelleVille(publication.villeId)"
-            @ouvrir="ouvrir"
-          />
+          <div class="publication-cards">
+            <publication-card
+              v-for="publication in resultats"
+              :key="publication.id"
+              :publication="publication"
+              :categorie="libelleCategorie(publication.categorieId)"
+              :ville="libelleVille(publication.villeId)"
+              @ouvrir="ouvrir"
+            />
+          </div>
         </template>
       </main>
     </ion-content>
@@ -117,7 +119,7 @@ onIonViewWillEnter(async () => {
 
 <style scoped>
 .recherche-layout {
-  width: min(100%, 900px);
+  width: min(100%, 1100px);
   margin: 0 auto;
 }
 

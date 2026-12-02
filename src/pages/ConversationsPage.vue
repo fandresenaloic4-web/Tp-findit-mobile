@@ -9,22 +9,6 @@
               {{ nombreNonLus }}
             </span>
           </div>
-          <ion-button
-            class="conversations-header__action"
-            fill="clear"
-            aria-label="Démarrer une conversation"
-            @click="demarrerConversation"
-          >
-            <ion-icon :icon="createOutline" />
-          </ion-button>
-          <ion-button
-            class="conversations-header__profile"
-            fill="clear"
-            aria-label="Mon profil"
-            @click="ionRouter.push('/profil')"
-          >
-            <ion-icon :icon="personCircleOutline" />
-          </ion-button>
         </div>
       </ion-toolbar>
 
@@ -152,26 +136,6 @@
       <ion-icon slot="start" :icon="addCircleOutline" />
       Nouvelle discussion
     </ion-button>
-
-    <ion-footer class="conversations-footer">
-      <nav class="conversations-navigation" aria-label="Navigation principale">
-        <button @click="ionRouter.push('/publications')">
-          <ion-icon :icon="homeOutline" /><span>Accueil</span>
-        </button>
-        <button @click="ionRouter.push('/recherche')">
-          <ion-icon :icon="compassOutline" /><span>Explorer</span>
-        </button>
-        <button class="conversations-navigation__create" @click="demarrerConversation">
-          <ion-icon :icon="addOutline" /><span class="sr-only">Publier</span>
-        </button>
-        <button class="conversations-navigation__active" aria-current="page">
-          <ion-icon :icon="chatbubblesOutline" /><span>Messages</span>
-        </button>
-        <button @click="ionRouter.push('/profil')">
-          <ion-icon :icon="personOutline" /><span>Profil</span>
-        </button>
-      </nav>
-    </ion-footer>
   </ion-page>
 </template>
 
@@ -180,7 +144,6 @@ import { computed, ref, watch } from 'vue';
 import {
   IonButton,
   IonContent,
-  IonFooter,
   IonHeader,
   IonIcon,
   IonNote,
@@ -192,17 +155,10 @@ import {
 } from '@ionic/vue';
 import {
   addCircleOutline,
-  addOutline,
   chatbubbleEllipsesOutline,
-  chatbubblesOutline,
   checkmarkDoneOutline,
   closeCircleOutline,
-  compassOutline,
-  createOutline,
-  homeOutline,
   imagesOutline,
-  personCircleOutline,
-  personOutline,
   searchOutline,
 } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
@@ -412,18 +368,6 @@ onIonViewWillEnter(() => {
   color: #fff;
   font-size: 0.65rem;
   font-weight: 700;
-}
-
-.conversations-header__action,
-.conversations-header__profile {
-  margin: 0;
-  --color: var(--messages-ink);
-  font-size: 1.35rem;
-}
-
-.conversations-header__profile {
-  --color: var(--messages-primary);
-  font-size: 1.8rem;
 }
 
 .conversations-tools {
@@ -760,63 +704,6 @@ onIonViewWillEnter(() => {
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: none;
-}
-
-.conversations-footer {
-  border-top: 1px solid #eeedf5;
-  background: var(--messages-surface);
-}
-
-.conversations-navigation {
-  display: grid;
-  width: min(100%, 760px);
-  min-height: 58px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin: 0 auto;
-  padding: 4px 5px max(4px, env(safe-area-inset-bottom));
-}
-
-.conversations-navigation button {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  border: 0;
-  background: transparent;
-  color: #73788d;
-  font: inherit;
-  font-size: 0.59rem;
-  font-weight: 600;
-}
-
-.conversations-navigation button ion-icon {
-  font-size: 1.1rem;
-}
-
-.conversations-navigation .conversations-navigation__active {
-  color: var(--messages-primary);
-}
-
-.conversations-navigation .conversations-navigation__create {
-  width: 42px;
-  height: 42px;
-  justify-self: center;
-  border-radius: 50%;
-  background: var(--messages-primary);
-  color: #fff;
-  font-size: 1.45rem;
-  box-shadow: 0 4px 10px rgb(80 70 229 / 20%);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
 }
 
 @media (max-width: 360px) {

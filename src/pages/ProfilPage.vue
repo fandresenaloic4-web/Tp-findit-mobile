@@ -2,8 +2,6 @@
   <ion-page>
     <ion-header>
       <ion-toolbar>
-        <ion-buttons slot="start"><ion-back-button default-href="/publications" /></ion-buttons>
-        <ion-title>Mon profil</ion-title>
         <ion-buttons slot="end">
           <ion-button @click="naviguer('/profil/modifier')">Modifier</ion-button>
         </ion-buttons>

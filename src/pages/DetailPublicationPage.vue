@@ -5,14 +5,7 @@
         <div class="detail-header__bar">
           <ion-back-button default-href="/publications" text="Retour" />
           <ion-title>Détail</ion-title>
-          <ion-button
-            class="detail-header__profile"
-            fill="clear"
-            aria-label="Ouvrir mon profil"
-            @click="ionRouter.push(user ? '/profil' : '/connexion')"
-          >
-            <ion-icon :icon="personCircleOutline" />
-          </ion-button>
+          <span aria-hidden="true" />
         </div>
       </ion-toolbar>
     </ion-header>
@@ -131,43 +124,6 @@
             </div>
           </section>
 
-          <section class="detail-section detail-author" aria-labelledby="detail-author-title">
-            <h2 id="detail-author-title">
-              {{ publication.statut === 'perdu' ? 'Déclarant' : 'Découvreur' }}
-            </h2>
-            <div class="detail-author__card">
-              <div class="detail-author__identity">
-                <span class="detail-author__avatar">
-                  <img v-if="auteur?.photoUrl" :src="auteur.photoUrl" alt="" />
-                  <span v-else>{{ initialesAuteur }}</span>
-                </span>
-                <span class="detail-author__name">
-                  <strong>{{ auteur?.nom || 'Utilisateur FindIt' }}</strong>
-                  <small>Membre de la communauté FindIt</small>
-                  <span
-                    ><ion-icon :icon="shieldCheckmarkOutline" /> Échangez en toute sécurité</span
-                  >
-                </span>
-              </div>
-
-              <div v-if="auteur && (estAuteur || user)" class="detail-author__contacts">
-                <a v-if="auteur.email" :href="`mailto:${auteur.email}`">
-                  <ion-icon :icon="mailOutline" /><span>{{ auteur.email }}</span>
-                  <ion-icon class="detail-author__action-icon" :icon="openOutline" />
-                </a>
-                <a v-if="auteur.telephone" :href="`tel:${auteur.telephone}`">
-                  <ion-icon :icon="callOutline" /><span>{{ auteur.telephone }}</span>
-                  <ion-icon class="detail-author__action-icon" :icon="callOutline" />
-                </a>
-              </div>
-
-              <p class="detail-author__safety">
-                <ion-icon :icon="shieldCheckmarkOutline" />
-                <span>Rencontrez-vous dans un lieu public et sécurisé pour la restitution.</span>
-              </p>
-            </div>
-          </section>
-
           <section
             v-if="estAuteur"
             class="detail-section detail-owner"
@@ -210,7 +166,7 @@
       <div class="detail-footer__actions">
         <ion-button expand="block" class="detail-footer__discuss" @click="contacter">
           <ion-icon slot="start" :icon="chatbubbleEllipsesOutline" />
-          Discuter avec {{ auteur?.nom || 'l’auteur' }}
+          Discuter avec l’auteur
         </ion-button>
         <ion-button
           expand="block"
@@ -251,16 +207,11 @@ import {
   briefcaseOutline,
   businessOutline,
   calendarOutline,
-  callOutline,
   cameraOutline,
   chatbubbleEllipsesOutline,
   documentTextOutline,
   imageOutline,
   locationOutline,
-  mailOutline,
-  openOutline,
-  personCircleOutline,
-  shieldCheckmarkOutline,
   timeOutline,
 } from 'ionicons/icons';
 import BadgeStatut from '@/components/BadgeStatut.vue';
@@ -269,7 +220,6 @@ import { useReferentiels } from '@/composables/usePublications';
 import type { Publication } from '@/models/publication.model';
 import type { MouvementStatut } from '@/models/statut.model';
 import { estStatutType } from '@/models/statut.model';
-import { getUserProfile, type UserProfile } from '@/services/authService';
 import { creerOuRecupererConversation } from '@/services/messageService';
 import { getPublication, supprimerPublication } from '@/services/publicationService';
 import { changerStatut, getHistoriqueStatuts, getStatuts } from '@/services/statutService';
@@ -284,7 +234,6 @@ const statuts = getStatuts();
 
 const publication = ref<Publication | null>(null);
 const historique = ref<MouvementStatut[]>([]);
-const auteur = ref<UserProfile | null>(null);
 const chargement = ref(true);
 const introuvable = ref(false);
 const erreur = ref('');
@@ -297,14 +246,6 @@ const id = computed(() => {
 });
 const reference = computed(() => id.value.slice(0, 8).toUpperCase() || '—');
 const estAuteur = computed(() => !!user.value && user.value.uid === publication.value?.auteurId);
-const initialesAuteur = computed(() => {
-  const nom = auteur.value?.nom?.trim() || 'FindIt';
-  return nom
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((partie) => partie.charAt(0).toUpperCase())
-    .join('');
-});
 
 async function charger(): Promise<void> {
   chargement.value = true;
@@ -317,7 +258,6 @@ async function charger(): Promise<void> {
     publication.value = id.value ? await getPublication(id.value) : null;
     introuvable.value = !publication.value;
     historique.value = [];
-    auteur.value = null;
 
     if (publication.value) {
       try {
@@ -325,13 +265,6 @@ async function charger(): Promise<void> {
       } catch (e) {
         console.error(e);
         historique.value = [];
-      }
-
-      try {
-        auteur.value = await getUserProfile(publication.value.auteurId);
-      } catch (e) {
-        console.error(e);
-        auteur.value = null;
       }
     }
   } catch (e) {
@@ -469,12 +402,8 @@ onIonViewWillEnter(charger);
   text-align: center;
 }
 
-.detail-header__profile {
+.detail-header__bar > span {
   flex: 1;
-  justify-content: flex-end;
-  margin: 0;
-  --color: var(--detail-primary);
-  font-size: 1.65rem;
 }
 
 .detail-content {
@@ -702,126 +631,6 @@ onIonViewWillEnter(charger);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
-}
-
-.detail-author > h2 {
-  margin-bottom: 9px;
-}
-
-.detail-author__card {
-  display: grid;
-  gap: 9px;
-  padding: 11px;
-  border: 1px solid #eeedf5;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(34 38 68 / 3%);
-}
-
-.detail-author__identity {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 9px;
-}
-
-.detail-author__avatar {
-  display: grid;
-  width: 39px;
-  height: 39px;
-  flex: 0 0 auto;
-  overflow: hidden;
-  place-items: center;
-  border: 2px solid #e3dcff;
-  border-radius: 50%;
-  background: #efedff;
-  color: var(--detail-primary);
-  font-size: 0.7rem;
-  font-weight: 750;
-}
-
-.detail-author__avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.detail-author__name {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.detail-author__name strong {
-  color: var(--detail-ink);
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
-}
-
-.detail-author__name small,
-.detail-author__name > span {
-  color: var(--detail-muted);
-  font-size: 0.61rem;
-}
-
-.detail-author__name > span {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--detail-primary);
-}
-
-.detail-author__contacts {
-  display: grid;
-  gap: 5px;
-}
-
-.detail-author__contacts a {
-  display: flex;
-  min-width: 0;
-  min-height: 36px;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: #f0f1ff;
-  color: #515875;
-  font-size: 0.66rem;
-  text-decoration: none;
-}
-
-.detail-author__contacts a > span {
-  min-width: 0;
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-
-.detail-author__contacts a > ion-icon:first-child {
-  flex: 0 0 auto;
-  color: var(--detail-primary);
-}
-
-.detail-author__contacts .detail-author__action-icon {
-  flex: 0 0 auto;
-  color: #6a7190;
-}
-
-.detail-author__safety {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 0;
-  padding: 8px;
-  border-radius: 8px;
-  background: #ebedff;
-  color: #424a70;
-  font-size: 0.62rem;
-  line-height: 1.4;
-}
-
-.detail-author__safety ion-icon {
-  flex: 0 0 auto;
-  color: var(--detail-primary);
 }
 
 .detail-owner {

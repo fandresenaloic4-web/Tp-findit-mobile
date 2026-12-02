@@ -32,14 +32,16 @@
         </div>
 
         <template v-else>
-          <publication-card
-            v-for="publication in publications"
-            :key="publication.id"
-            :publication="publication"
-            :categorie="libelleCategorie(publication.categorieId)"
-            :ville="libelleVille(publication.villeId)"
-            @ouvrir="ouvrir"
-          />
+          <div class="publication-cards">
+            <publication-card
+              v-for="publication in publications"
+              :key="publication.id"
+              :publication="publication"
+              :categorie="libelleCategorie(publication.categorieId)"
+              :ville="libelleVille(publication.villeId)"
+              @ouvrir="ouvrir"
+            />
+          </div>
         </template>
       </div>
     </ion-content>
@@ -104,7 +106,7 @@ onIonViewWillEnter(async () => {
 
 <style scoped>
 .mes-publications {
-  max-width: 720px;
+  max-width: 1100px;
   margin: 0 auto;
 }
 

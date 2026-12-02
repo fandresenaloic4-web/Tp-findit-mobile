@@ -100,15 +100,17 @@
             <ion-button @click="allerPublier">Publier un objet</ion-button>
           </div>
 
-          <publication-card
-            v-for="publication in publicationsFiltrees"
-            :key="publication.id"
-            :publication="publication"
-            :categorie="libelleCategorie(publication.categorieId)"
-            :ville="libelleVille(publication.villeId)"
-            @ouvrir="ouvrir"
-            @discuter="discuter"
-          />
+          <div class="publication-cards">
+            <publication-card
+              v-for="publication in publicationsFiltrees"
+              :key="publication.id"
+              :publication="publication"
+              :categorie="libelleCategorie(publication.categorieId)"
+              :ville="libelleVille(publication.villeId)"
+              @ouvrir="ouvrir"
+              @discuter="discuter"
+            />
+          </div>
         </template>
       </div>
     </ion-content>
@@ -357,7 +359,7 @@ onIonViewWillEnter(async () => {
 }
 
 .feed-content__inner {
-  max-width: 720px;
+  max-width: 1100px;
   margin: 0 auto;
   padding: 12px 14px 20px;
 }
