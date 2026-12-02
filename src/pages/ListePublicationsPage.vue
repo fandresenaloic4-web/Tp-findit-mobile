@@ -1,87 +1,78 @@
 <template>
   <ion-page class="feed-page">
-    <ion-header class="feed-header">
-      <ion-toolbar>
-        <div class="feed-header__bar">
-          <div class="feed-brand"><span>Find</span>It <span class="feed-brand__slash">/</span></div>
-          <span class="feed-header__title">Publications</span>
-          
-          <ion-button class="feed-header__publish" @click="allerPublier">
-            <ion-icon :icon="addOutline" />
-            <span>Publier</span>
-          </ion-button>
-          <ion-button
-            class="feed-header__profile"
-            fill="clear"
-            :aria-label="`Profil de ${nomUtilisateur}`"
-            @click="allerProfil"
-          >
-            <ion-icon :icon="personCircleOutline" />
-            <span>{{ nomUtilisateur }}</span>
-          </ion-button>
-          <ion-button
-            v-if="user"
-            class="feed-header__logout"
-            fill="clear"
-            aria-label="Se déconnecter"
-            @click="deconnecter"
-          >
-            <ion-icon :icon="logOutOutline" />
-          </ion-button>
-        </div>
-      </ion-toolbar>
-
-      <div class="feed-filters">
-        <div class="feed-filters__cities" aria-label="Filtrer par ville">
-          <span class="feed-filters__label"><ion-icon :icon="locationOutline" /> Ville :</span>
-          <button
-            class="filter-chip"
-            :class="{ 'filter-chip--active': !villeSelectionnee }"
-            @click="villeSelectionnee = ''"
-          >
-            Toutes
-          </button>
-          <button
-            v-for="ville in villesVisibles"
-            :key="ville.id"
-            class="filter-chip"
-            :class="{ 'filter-chip--active': villeSelectionnee === ville.id }"
-            @click="villeSelectionnee = ville.id"
-          >
-            {{ ville.libelle }}
-          </button>
-          <button
-            v-if="villes.length > villesVisibles.length"
-            class="filter-chip filter-chip--more"
-            aria-label="Effacer le filtre de ville"
-            @click="villeSelectionnee = ''"
-          >
-            <ion-icon :icon="swapHorizontalOutline" />
-          </button>
-        </div>
-        <div class="feed-filters__categories" aria-label="Filtrer par catégorie">
-          <button
-            class="category-chip"
-            :class="{ 'category-chip--active': !categorieSelectionnee }"
-            @click="categorieSelectionnee = ''"
-          >
-            Toutes
-          </button>
-          <button
-            v-for="categorie in categories"
-            :key="categorie.id"
-            class="category-chip"
-            :class="{ 'category-chip--active': categorieSelectionnee === categorie.id }"
-            @click="categorieSelectionnee = categorie.id"
-          >
-            {{ categorie.libelle }}
-          </button>
-        </div>
-      </div>
-    </ion-header>
-
     <ion-content class="feed-content">
       <div class="feed-content__inner">
+        <ChampRecherche v-model="texteRecherche" class="feed-search" />
+
+        <div class="feed-filters">
+          <div class="feed-filters__cities" aria-label="Filtrer par ville">
+            <span class="feed-filters__label"><ion-icon :icon="locationOutline" /> Ville :</span>
+            <button
+              type="button"
+              class="filter-chip"
+              :class="{ 'filter-chip--active': !villeSelectionnee }"
+              @click="villeSelectionnee = ''"
+            >
+              Toutes
+            </button>
+            <button
+              type="button"
+              v-for="ville in villesVisibles"
+              :key="ville.id"
+              class="filter-chip"
+              :class="{ 'filter-chip--active': villeSelectionnee === ville.id }"
+              @click="villeSelectionnee = ville.id"
+            >
+              {{ ville.libelle }}
+            </button>
+            <button
+              type="button"
+              v-if="villes.length > villesVisibles.length"
+              class="filter-chip filter-chip--more"
+              aria-label="Effacer le filtre de ville"
+              @click="villeSelectionnee = ''"
+            >
+              <ion-icon :icon="swapHorizontalOutline" />
+            </button>
+          </div>
+
+          <div class="feed-categories">
+            <div class="feed-categories__heading">
+              <span>Catégories</span>
+              <button
+                type="button"
+                class="feed-categories__toggle"
+                aria-controls="feed-category-grid"
+                :aria-expanded="categoriesOuvertes"
+                @click="categoriesOuvertes = !categoriesOuvertes"
+              >
+                {{ categoriesOuvertes ? 'Masquer' : 'Afficher' }}
+                <ion-icon :icon="chevronDownOutline" :class="{ 'is-open': categoriesOuvertes }" />
+              </button>
+            </div>
+            <div v-if="categoriesOuvertes" id="feed-category-grid" class="feed-categories__grid">
+              <button
+                type="button"
+                class="category-chip"
+                :class="{ 'category-chip--active': !categorieSelectionnee }"
+                @click="categorieSelectionnee = ''"
+              >
+                Toutes
+              </button>
+              <button
+                v-for="categorie in categories"
+                :key="categorie.id"
+                type="button"
+                class="category-chip"
+                :class="{ 'category-chip--active': categorieSelectionnee === categorie.id }"
+                @click="categorieSelectionnee = categorie.id"
+              >
+                {{ categorie.libelle }}
+              </button>
+            </div>
+          </div>
+        </div>
+
         <ion-note v-if="erreurReferentiels || erreur" color="danger" class="feed-error">
           {{ erreur || erreurReferentiels }}
         </ion-note>
@@ -101,7 +92,7 @@
           <div v-if="!publicationsFiltrees.length" class="feed-empty">
             <p>
               {{
-                publications.length
+                texteRecherche || publications.length
                   ? 'Aucune publication pour ces filtres.'
                   : 'Aucune publication pour le moment.'
               }}
@@ -121,27 +112,6 @@
         </template>
       </div>
     </ion-content>
-
-    <ion-footer class="feed-footer">
-      <nav class="feed-navigation" aria-label="Navigation principale">
-        <button class="feed-navigation__item feed-navigation__item--active" aria-current="page">
-          <ion-icon :icon="newspaperOutline" />
-          <span>Fil</span>
-        </button>
-        <button class="feed-navigation__item" @click="allerMessages">
-          <ion-icon :icon="chatbubbleEllipsesOutline" />
-          <span>Messages</span>
-        </button>
-        <button class="feed-navigation__item" @click="allerPublier">
-          <ion-icon :icon="addCircleOutline" />
-          <span>Publier</span>
-        </button>
-        <button class="feed-navigation__item" @click="allerProfil">
-          <ion-icon :icon="personOutline" />
-          <span>Profil</span>
-        </button>
-      </nav>
-    </ion-footer>
   </ion-page>
 </template>
 
@@ -150,27 +120,15 @@ import { computed, ref } from 'vue';
 import {
   IonButton,
   IonContent,
-  IonFooter,
-  IonHeader,
   IonIcon,
   IonNote,
   IonPage,
   IonSpinner,
-  IonToolbar,
   onIonViewWillEnter,
   useIonRouter,
 } from '@ionic/vue';
-import {
-  addCircleOutline,
-  addOutline,
-  chatbubbleEllipsesOutline,
-  locationOutline,
-  logOutOutline,
-  newspaperOutline,
-  personCircleOutline,
-  personOutline,
-  swapHorizontalOutline,
-} from 'ionicons/icons';
+import { chevronDownOutline, locationOutline, swapHorizontalOutline } from 'ionicons/icons';
+import ChampRecherche from '@/components/ChampRecherche.vue';
 import PublicationCard from '@/components/PublicationCard.vue';
 import { useReferentiels } from '@/composables/usePublications';
 import { useAuth } from '@/composables/useAuth';
@@ -181,7 +139,7 @@ import { LIMITES } from '@/utils/constantes';
 import { afficherToastErreur } from '@/utils/notifications';
 
 const ionRouter = useIonRouter();
-const { user, profile, logout } = useAuth();
+const { user } = useAuth();
 const {
   categories,
   villes,
@@ -194,18 +152,25 @@ const {
 const publications = ref<Publication[]>([]);
 const chargement = ref(true);
 const erreur = ref('');
-const nomUtilisateur = computed(
-  () => profile.value?.nom || user.value?.displayName || user.value?.email || 'Mon profil',
-);
+const texteRecherche = ref('');
 const villeSelectionnee = ref('');
 const categorieSelectionnee = ref('');
+const categoriesOuvertes = ref(false);
 const villesVisibles = computed(() => villes.value.slice(0, 3));
 const publicationsFiltrees = computed(() =>
-  publications.value.filter(
-    (publication) =>
+  publications.value.filter((publication) => {
+    const recherche = texteRecherche.value.trim().toLocaleLowerCase();
+    const correspondAuTexte =
+      !recherche ||
+      publication.objet.toLocaleLowerCase().includes(recherche) ||
+      publication.description.toLocaleLowerCase().includes(recherche);
+
+    return (
+      correspondAuTexte &&
       (!villeSelectionnee.value || publication.villeId === villeSelectionnee.value) &&
-      (!categorieSelectionnee.value || publication.categorieId === categorieSelectionnee.value),
-  ),
+      (!categorieSelectionnee.value || publication.categorieId === categorieSelectionnee.value)
+    );
+  }),
 );
 
 function ouvrir(id: string): void {
@@ -232,27 +197,8 @@ async function discuter(publication: Publication): Promise<void> {
   }
 }
 
-
-function allerMessages(): void {
-  ionRouter.push('/conversations');
-}
-
 function allerPublier(): void {
   ionRouter.push('/publier');
-}
-
-function allerProfil(): void {
-  ionRouter.push('/profil');
-}
-
-async function deconnecter(): Promise<void> {
-  try {
-    await logout();
-    ionRouter.replace('/connexion');
-  } catch (e) {
-    console.error(e);
-    await afficherToastErreur('La déconnexion a échoué.');
-  }
 }
 
 async function charger(): Promise<void> {
@@ -284,114 +230,20 @@ onIonViewWillEnter(async () => {
   background: var(--feed-background);
 }
 
-.feed-header {
-  box-shadow: 0 2px 12px rgb(23 26 44 / 5%);
-}
-
-.feed-header ion-toolbar {
-  --background: var(--feed-surface);
-  --min-height: 58px;
-  --padding-start: 14px;
-  --padding-end: 10px;
-}
-
-.feed-header__bar {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.feed-brand {
-  flex: 0 0 auto;
-  color: var(--feed-ink);
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-
-.feed-brand > span:first-child {
-  color: var(--feed-primary);
-}
-
-.feed-brand__slash {
-  padding: 0 2px;
-  color: #b6b8c5;
-  font-weight: 400;
-}
-
-.feed-header__title {
-  overflow: hidden;
-  color: var(--feed-ink);
-  font-size: 0.96rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.feed-header__icon,
-.feed-header__profile {
-  flex: 0 0 auto;
-  --color: var(--feed-ink);
-  margin: 0;
-}
-
-.feed-header__icon {
-  margin-left: auto;
-  font-size: 1.15rem;
-}
-
-.feed-header__publish {
-  flex: 0 0 auto;
-  min-height: 38px;
-  --background: var(--feed-primary);
+.feed-search :deep(ion-searchbar) {
+  padding: 0;
+  --background: #fff;
   --border-radius: 12px;
-  --box-shadow: 0 4px 10px rgb(80 70 229 / 20%);
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: none;
-}
-
-.feed-header__publish ion-icon {
-  margin-right: 4px;
-  font-size: 1rem;
-}
-
-.feed-header__profile {
-  min-width: 0;
-  max-width: 120px;
-  --padding-start: 3px;
-  --padding-end: 3px;
-  font-size: 1.45rem;
-}
-
-.feed-header__profile span {
-  overflow: hidden;
-  max-width: 72px;
-  color: var(--feed-ink);
-  font-size: 0.68rem;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.feed-header__logout {
-  flex: 0 0 auto;
-  min-height: 36px;
-  margin: 0;
-  --color: var(--feed-muted);
-  font-size: 1.15rem;
+  --box-shadow: 0 2px 8px rgb(23 26 44 / 6%);
 }
 
 .feed-filters {
   display: grid;
-  gap: 8px;
-  padding: 7px 12px 11px;
-  background: var(--feed-surface);
+  gap: 12px;
+  margin: 10px 0 16px;
 }
 
-.feed-filters__cities,
-.feed-filters__categories {
+.feed-filters__cities {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -399,8 +251,7 @@ onIonViewWillEnter(async () => {
   scrollbar-width: none;
 }
 
-.feed-filters__cities::-webkit-scrollbar,
-.feed-filters__categories::-webkit-scrollbar {
+.feed-filters__cities::-webkit-scrollbar {
   display: none;
 }
 
@@ -434,6 +285,9 @@ onIonViewWillEnter(async () => {
   font: inherit;
   font-size: 0.72rem;
   font-weight: 600;
+}
+
+.filter-chip {
   white-space: nowrap;
 }
 
@@ -448,11 +302,49 @@ onIonViewWillEnter(async () => {
   color: var(--feed-primary);
 }
 
+.feed-categories__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--feed-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.feed-categories__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--feed-primary);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.feed-categories__toggle ion-icon {
+  transition: transform 160ms ease;
+}
+
+.feed-categories__toggle ion-icon.is-open {
+  transform: rotate(180deg);
+}
+
+.feed-categories__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+
 .category-chip {
-  min-height: 31px;
-  padding: 0 13px;
+  min-height: 35px;
+  padding: 5px 10px;
   background: #f0f1fa;
   color: #34384b;
+  line-height: 1.2;
 }
 
 .category-chip--active {
@@ -536,66 +428,9 @@ onIonViewWillEnter(async () => {
   padding: 12px 0;
 }
 
-.feed-footer {
-  border-top: 1px solid #eeeff5;
-  background: var(--feed-surface);
-}
-
-.feed-navigation {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 720px;
-  min-height: 62px;
-  margin: 0 auto;
-  padding: 5px 8px max(5px, env(safe-area-inset-bottom));
-}
-
-.feed-navigation__item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 0;
-  background: transparent;
-  color: #777b8d;
-  font: inherit;
-  font-size: 0.66rem;
-  font-weight: 600;
-}
-
-.feed-navigation__item ion-icon {
-  font-size: 1.15rem;
-}
-
-.feed-navigation__item--active {
-  color: var(--feed-primary);
-}
-
 @media (min-width: 720px) {
   .feed-content__inner {
     padding-top: 18px;
-  }
-}
-
-@media (max-width: 380px) {
-  .feed-header__bar {
-    gap: 4px;
-  }
-
-  .feed-brand__slash,
-  .feed-header__title,
-  .feed-header__profile span {
-    display: none;
-  }
-
-  .feed-header__icon {
-    margin-left: auto;
-  }
-
-  .feed-header__logout {
-    --padding-start: 2px;
-    --padding-end: 2px;
   }
 }
 </style>

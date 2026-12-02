@@ -1,38 +1,88 @@
 <template>
-  <ion-app :class="{ 'ion-app--with-navigation': afficherNavigation }">
-    <ion-router-outlet />
-    <nav v-if="afficherNavigation" class="navigation-principale" aria-label="Navigation principale">
-      <RouterLink
-        v-for="raccourci in raccourcis"
-        :key="raccourci.chemin"
-        :to="raccourci.chemin"
-        class="navigation-principale__lien"
-        :class="{ 'navigation-principale__lien--actif': estActif(raccourci.chemin) }"
-        :aria-current="estActif(raccourci.chemin) ? 'page' : undefined"
-      >
-        <ion-icon :icon="raccourci.icone" aria-hidden="true" />
-        <span>{{ raccourci.libelle }}</span>
-      </RouterLink>
-    </nav>
+  <ion-app>
+    <div class="application">
+      <header v-if="afficherEntete" class="navigation-principale">
+        <RouterLink
+          to="/publications"
+          class="navigation-principale__logo"
+          aria-label="FindIt, accueil"
+        >
+          <span>Find</span>It
+        </RouterLink>
+
+        <div class="navigation-principale__milieu">
+          <strong class="navigation-principale__espace">{{ titreEspace }}</strong>
+          <RouterLink to="/publier" class="navigation-principale__publier">
+            <ion-icon :icon="addCircleOutline" aria-hidden="true" />
+            <span>Publier</span>
+          </RouterLink>
+        </div>
+
+        <div class="navigation-principale__compte">
+          <template v-if="user">
+            <RouterLink
+              to="/profil"
+              class="navigation-principale__profil"
+              aria-label="Mon profil"
+              :class="{ 'navigation-principale__profil--actif': estActif('/profil') }"
+            >
+              <ion-icon :icon="personCircleOutline" aria-hidden="true" />
+              <span>{{ nomUtilisateur }}</span>
+            </RouterLink>
+            <button
+              type="button"
+              class="navigation-principale__deconnexion"
+              aria-label="Se déconnecter"
+              @click="deconnecter"
+            >
+              <ion-icon :icon="logOutOutline" aria-hidden="true" />
+              <span>Déconnexion</span>
+            </button>
+          </template>
+          <RouterLink v-else to="/connexion" class="navigation-principale__connexion">
+            Connexion
+          </RouterLink>
+        </div>
+      </header>
+
+      <ion-router-outlet class="application__contenu" />
+
+      <nav class="navigation-bas" aria-label="Navigation principale">
+        <RouterLink
+          v-for="raccourci in raccourcis"
+          :key="raccourci.chemin"
+          :to="raccourci.chemin"
+          class="navigation-bas__lien"
+          :class="{ 'navigation-bas__lien--actif': estActif(raccourci.chemin) }"
+          :aria-current="estActif(raccourci.chemin) ? 'page' : undefined"
+        >
+          <ion-icon :icon="raccourci.icone" aria-hidden="true" />
+          <span>{{ raccourci.libelle }}</span>
+        </RouterLink>
+      </nav>
+    </div>
   </ion-app>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
-import { IonApp, IonIcon, IonRouterOutlet } from '@ionic/vue';
+import { IonApp, IonIcon, IonRouterOutlet, useIonRouter } from '@ionic/vue';
 import { RouterLink, useRoute } from 'vue-router';
 import {
   addCircleOutline,
   chatbubbleEllipsesOutline,
   compassOutline,
-  personOutline,
   readerOutline,
+  personCircleOutline,
+  logOutOutline,
 } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
 import { observerNotificationsMessages } from '@/services/notificationService';
+import { afficherToastErreur } from '@/utils/notifications';
 
 const route = useRoute();
-const { user } = useAuth();
+const ionRouter = useIonRouter();
+const { user, profile, logout } = useAuth();
 let arreterNotifications: (() => void) | null = null;
 
 const raccourcis = [
@@ -40,17 +90,44 @@ const raccourcis = [
   { chemin: '/conversations', libelle: 'Messages', icone: chatbubbleEllipsesOutline },
   { chemin: '/publier', libelle: 'Publier', icone: addCircleOutline },
   { chemin: '/recherche', libelle: 'Explorer', icone: compassOutline },
-  { chemin: '/profil', libelle: 'Profil', icone: personOutline },
+  { chemin: '/profil', libelle: 'Profil', icone: personCircleOutline },
 ];
 
-const afficherNavigation = computed(
-  () => route.path !== '/connexion' && route.path !== '/inscription',
+const nomUtilisateur = computed(
+  () => profile.value?.nom || user.value?.displayName || user.value?.email || 'Profil',
 );
+
+const afficherEntete = computed(() => route.path !== '/connexion' && route.path !== '/inscription');
+
+const titreEspace = computed(() => {
+  if (route.path.startsWith('/conversations') || route.path.startsWith('/discussion/')) {
+    return 'Espace messages';
+  }
+  if (route.path.startsWith('/profil')) return 'Espace profil';
+  if (route.path.startsWith('/recherche')) return 'Espace explorer';
+  if (route.path.startsWith('/publier')) return 'Espace publication';
+  if (route.path.startsWith('/mes-publications')) return 'Mes publications';
+  if (route.path.startsWith('/publication/') && route.path.endsWith('/contact')) {
+    return 'Espace contact';
+  }
+  if (route.path.startsWith('/publication/')) return 'Espace publication';
+  return 'Espace publications';
+});
 
 const estActif = (chemin: string): boolean => {
   if (chemin === '/publications' && route.path.startsWith('/publication/')) return true;
   return route.path === chemin || route.path.startsWith(`${chemin}/`);
 };
+
+async function deconnecter(): Promise<void> {
+  try {
+    await logout();
+    await ionRouter.replace('/connexion');
+  } catch (e) {
+    console.error(e);
+    await afficherToastErreur('La déconnexion a échoué.');
+  }
+}
 
 watch(
   user,
@@ -65,26 +142,149 @@ onBeforeUnmount(() => arreterNotifications?.());
 </script>
 
 <style>
-.ion-app--with-navigation ion-content {
-  --padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+.application {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .navigation-principale {
-  position: fixed;
-  z-index: 20;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: grid;
+  z-index: 10;
+  display: flex;
+  min-height: 58px;
+  flex: 0 0 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px;
   box-sizing: border-box;
-  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  border-bottom: 1px solid #e8e8ee;
+  background: var(--ion-background-color, #fff);
+}
+
+.navigation-principale__logo {
+  flex: 0 0 auto;
+  color: #1c2035;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.navigation-principale__logo span {
+  color: var(--ion-color-primary, #5046e5);
+}
+
+.navigation-principale__milieu,
+.navigation-principale__compte {
+  display: flex;
+  align-items: center;
+}
+
+.navigation-principale__milieu {
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 12px;
+}
+
+.navigation-principale__espace {
+  min-width: 0;
+  overflow: hidden;
+  color: #34384c;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navigation-principale__publier {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--ion-color-primary, #5046e5);
+  box-shadow: 0 4px 10px rgb(80 70 229 / 20%);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.navigation-principale__publier ion-icon {
+  font-size: 1rem;
+}
+
+.navigation-principale__compte {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.navigation-principale__profil,
+.navigation-principale__deconnexion,
+.navigation-principale__connexion {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 5px;
+  border: 0;
+  background: transparent;
+  color: #454a60;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navigation-principale__profil ion-icon,
+.navigation-principale__deconnexion ion-icon {
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+}
+
+.navigation-principale__profil span {
+  overflow: hidden;
+  max-width: 110px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navigation-principale__profil--actif {
+  color: var(--ion-color-primary, #5046e5);
+}
+
+.navigation-principale__connexion {
+  color: var(--ion-color-primary, #5046e5);
+}
+
+.application__contenu {
+  position: relative;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.navigation-bas {
+  z-index: 10;
+  display: grid;
+  min-height: 62px;
+  flex: 0 0 calc(62px + env(safe-area-inset-bottom, 0px));
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  padding: 4px 8px env(safe-area-inset-bottom, 0px);
   border-top: 1px solid #e8e8ee;
   background: var(--ion-background-color, #fff);
 }
 
-.navigation-principale__lien {
+.navigation-bas__lien {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -92,17 +292,53 @@ onBeforeUnmount(() => arreterNotifications?.());
   justify-content: center;
   gap: 3px;
   color: var(--ion-color-medium, #737373);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 600;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.navigation-principale__lien ion-icon {
-  font-size: 1.25rem;
+.navigation-bas__lien ion-icon {
+  font-size: 1.15rem;
 }
 
-.navigation-principale__lien--actif {
+.navigation-bas__lien--actif {
   color: var(--ion-color-primary, #5046e5);
+}
+
+@media (max-width: 600px) {
+  .navigation-principale {
+    gap: 5px;
+    padding: 0 8px;
+  }
+
+  .navigation-principale__milieu {
+    gap: 5px;
+  }
+
+  .navigation-principale__espace {
+    font-size: 0.74rem;
+  }
+
+  .navigation-principale__publier {
+    min-height: 34px;
+    gap: 3px;
+    padding: 0 7px;
+    font-size: 0.68rem;
+  }
+
+  .navigation-principale__profil span,
+  .navigation-principale__deconnexion span {
+    display: none;
+  }
+
+  .navigation-principale__compte {
+    gap: 2px;
+  }
+
+  .navigation-principale__profil,
+  .navigation-principale__deconnexion {
+    padding: 0 3px;
+  }
 }
 </style>

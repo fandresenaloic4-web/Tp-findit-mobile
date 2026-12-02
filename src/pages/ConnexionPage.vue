@@ -1,14 +1,5 @@
 <template>
   <ion-page class="connexion-page">
-    <ion-header class="connexion-header">
-      <ion-toolbar>
-        <div class="connexion-header__brand">
-          <span class="connexion-header__logo"><ion-icon :icon="searchOutline" /></span>
-          <strong>FindIt</strong>
-        </div>
-      </ion-toolbar>
-    </ion-header>
-
     <ion-content class="connexion-content">
       <main class="connexion-layout">
         <div class="connexion-intro">
@@ -103,13 +94,11 @@ import { ref } from 'vue';
 import {
   IonButton,
   IonContent,
-  IonHeader,
   IonIcon,
   IonInput,
   IonNote,
   IonPage,
   IonSpinner,
-  IonToolbar,
   useIonRouter,
 } from '@ionic/vue';
 import {
@@ -187,35 +176,6 @@ async function reinitialiserMotDePasse(): Promise<void> {
   --connexion-muted: #666d84;
   --connexion-background: #f8f7fd;
   --connexion-surface: #fff;
-}
-
-.connexion-header ion-toolbar {
-  --background: var(--connexion-background);
-  --min-height: 60px;
-  --padding-start: 10px;
-  --padding-end: 14px;
-}
-
-.connexion-header__brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--connexion-ink);
-  font-size: 0.9rem;
-}
-
-.connexion-header__logo {
-  display: grid;
-  width: 25px;
-  height: 25px;
-  place-items: center;
-  border-radius: 7px;
-  background: #e8e7ff;
-  color: var(--connexion-primary);
-}
-
-.connexion-header__logo ion-icon {
-  font-size: 1rem;
 }
 
 .connexion-content {
