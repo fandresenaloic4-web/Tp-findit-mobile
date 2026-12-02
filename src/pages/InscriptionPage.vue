@@ -140,17 +140,13 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  IonBackButton,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonInput,
   IonNote,
   IonPage,
   IonSpinner,
-  IonToolbar,
   useIonRouter,
 } from '@ionic/vue';
 import {

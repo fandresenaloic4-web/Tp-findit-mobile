@@ -169,7 +169,6 @@ import {
   newspaperOutline,
   personCircleOutline,
   personOutline,
-  searchOutline,
   swapHorizontalOutline,
 } from 'ionicons/icons';
 import PublicationCard from '@/components/PublicationCard.vue';
@@ -233,9 +232,6 @@ async function discuter(publication: Publication): Promise<void> {
   }
 }
 
-function allerRecherche(): void {
-  ionRouter.push('/recherche');
-}
 
 function allerMessages(): void {
   ionRouter.push('/conversations');
