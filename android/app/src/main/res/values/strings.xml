@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tadiav\'It</string>
+    <string name="title_activity_main">Tadiav\'It</string>
+    <string name="package_name">com.tedavit.app</string>
+    <string name="custom_url_scheme">com.tedavit.app</string>
+</resources>
