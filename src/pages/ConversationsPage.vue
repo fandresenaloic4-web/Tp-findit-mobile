@@ -46,7 +46,7 @@
             <ion-icon v-if="filtre.icone" :icon="filtre.icone" />
             {{ filtre.libelle }}
             <span v-if="filtre.valeur === 'toutes'" class="conversation-filter__count">
-              {{ conversations.length }}
+              {{ nombreInterlocuteurs }}
             </span>
           </button>
         </div>
@@ -79,56 +79,73 @@
           </p>
         </template>
 
-        <button
-          v-for="conversation in conversationsFiltrees"
-          :key="conversation.id"
-          type="button"
-          class="conversation-card"
-          :class="{ 'conversation-card--unread': estNonLue(conversation) }"
-          @click="ouvrir(conversation.id)"
+        <section
+          v-for="groupe in groupesFiltres"
+          :key="groupe.utilisateurId"
+          class="conversation-group"
+          :aria-label="`Discussions avec ${groupe.nom}`"
         >
-          <span class="conversation-card__avatar-wrap">
-            <img
-              v-if="photoParticipant(conversation)"
-              class="conversation-card__avatar"
-              :src="photoParticipant(conversation)"
-              alt=""
-            />
-            <span v-else class="conversation-card__avatar conversation-card__avatar--initiales">
-              {{ initialesParticipant(conversation) }}
-            </span>
-          </span>
-
-          <span class="conversation-card__main">
-            <span class="conversation-card__topline">
-              <strong>{{ nomParticipant(conversation) }}</strong>
-              <time>{{ dateCourte(conversation.dateDernierMessage) }}</time>
-            </span>
-            <span class="conversation-card__object">
-              <ion-icon :icon="imagesOutline" />
-              {{ objetPublication(conversation) }}
-            </span>
-            <span class="conversation-card__preview">
-              <ion-icon
-                v-if="conversation.dernierExpediteurId === uid && conversation.dernierMessage"
-                :icon="checkmarkDoneOutline"
-                class="conversation-card__sent"
+          <header class="conversation-group__header">
+            <span class="conversation-group__avatar-wrap">
+              <img
+                v-if="groupe.photoUrl"
+                class="conversation-group__avatar"
+                :src="groupe.photoUrl"
+                alt=""
               />
-              {{ conversation.dernierMessage || 'Nouvelle conversation' }}
+              <span v-else class="conversation-group__avatar conversation-group__avatar--initiales">
+                {{ groupe.initiales }}
+              </span>
             </span>
-          </span>
+            <span class="conversation-group__identity">
+              <strong>{{ groupe.nom }}</strong>
+              <span>
+                {{ groupe.conversations.length }}
+                {{
+                  groupe.conversations.length === 1
+                    ? 'publication discutée'
+                    : 'publications discutées'
+                }}
+              </span>
+            </span>
+            <span v-if="groupe.nombreNonLus" class="conversation-group__unread-count">
+              {{ groupe.nombreNonLus }}
+            </span>
+          </header>
 
-          <span v-if="photoPublication(conversation)" class="conversation-card__object-image">
-            <img :src="photoPublication(conversation)" alt="" />
-          </span>
-          <span
-            v-else
-            class="conversation-card__object-image conversation-card__object-image--empty"
+          <button
+            v-for="conversation in groupe.conversations"
+            :key="conversation.id"
+            type="button"
+            class="conversation-thread"
+            :class="{ 'conversation-thread--unread': estNonLue(conversation) }"
+            :aria-label="`Ouvrir la discussion avec ${groupe.nom} au sujet de ${objetPublication(conversation)}`"
+            @click="ouvrir(conversation.id)"
           >
-            <ion-icon :icon="imagesOutline" />
-          </span>
-          <span v-if="estNonLue(conversation)" class="conversation-card__unread" />
-        </button>
+            <span class="conversation-thread__main">
+              <span class="conversation-thread__topline">
+                <strong>{{ objetPublication(conversation) }}</strong>
+                <time>{{ dateCourte(conversation.dateDernierMessage) }}</time>
+              </span>
+              <span class="conversation-thread__preview">
+                <ion-icon
+                  v-if="conversation.dernierExpediteurId === uid && conversation.dernierMessage"
+                  :icon="checkmarkDoneOutline"
+                  class="conversation-thread__sent"
+                />
+                {{ conversation.dernierMessage || 'Nouvelle conversation' }}
+              </span>
+            </span>
+
+            <span v-if="photoPublication(conversation)" class="conversation-thread__image">
+              <img :src="photoPublication(conversation)" alt="" />
+            </span>
+            <span v-else class="conversation-thread__image conversation-thread__image--empty">
+              <ion-icon :icon="imagesOutline" />
+            </span>
+            <span v-if="estNonLue(conversation)" class="conversation-thread__unread" />
+          </button>
+        </section>
       </main>
     </ion-content>
 
@@ -207,6 +224,48 @@ const conversationsFiltrees = computed(() => {
       conversation.dernierMessage.toLocaleLowerCase('fr').includes(texte);
     return correspondAuStatut && correspondAuTexte;
   });
+});
+const groupesFiltres = computed(() => {
+  const groupes = new Map<
+    string,
+    {
+      utilisateurId: string;
+      nom: string;
+      photoUrl: string;
+      initiales: string;
+      nombreNonLus: number;
+      conversations: Conversation[];
+    }
+  >();
+
+  for (const conversation of conversationsFiltrees.value) {
+    const utilisateurId = autreParticipantId(conversation);
+    if (!utilisateurId) continue;
+
+    let groupe = groupes.get(utilisateurId);
+    if (!groupe) {
+      const nom = nomParticipant(conversation);
+      groupe = {
+        utilisateurId,
+        nom,
+        photoUrl: photoParticipant(conversation),
+        initiales: initialesParticipant(conversation),
+        nombreNonLus: 0,
+        conversations: [],
+      };
+      groupes.set(utilisateurId, groupe);
+    }
+
+    groupe.conversations.push(conversation);
+    if (estNonLue(conversation)) groupe.nombreNonLus += 1;
+  }
+
+  return [...groupes.values()];
+});
+const nombreInterlocuteurs = computed(() => {
+  return new Set(
+    conversations.value.map((conversation) => autreParticipantId(conversation)).filter(Boolean),
+  ).size;
 });
 
 function autreParticipantId(conversation: Conversation): string {
@@ -492,61 +551,106 @@ onIonViewWillEnter(() => {
   padding: 12px 16px 100px;
 }
 
-.conversation-card {
+.conversation-group {
+  overflow: hidden;
+  border: 1px solid #eeedf5;
+  border-radius: 15px;
+  background: var(--messages-surface);
+  box-shadow: 0 3px 12px rgb(34 38 68 / 3%);
+}
+
+.conversation-group__header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+}
+
+.conversation-group__avatar-wrap {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+}
+
+.conversation-group__avatar {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid #e6e3ff;
+  border-radius: 50%;
+  background: #e8e7ff;
+  color: var(--messages-primary);
+  font-size: 0.78rem;
+  font-weight: 750;
+  object-fit: cover;
+}
+
+.conversation-group__identity {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+}
+
+.conversation-group__identity strong {
+  overflow: hidden;
+  color: var(--messages-ink);
+  font-size: 0.82rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-group__identity > span {
+  color: var(--messages-muted);
+  font-size: 0.63rem;
+}
+
+.conversation-group__unread-count {
+  display: grid;
+  min-width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--messages-primary);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.conversation-thread {
   position: relative;
   display: flex;
   width: 100%;
   min-width: 0;
-  min-height: 86px;
+  min-height: 62px;
   align-items: center;
-  gap: 11px;
-  padding: 10px 11px;
-  border: 1px solid #eeedf5;
-  border-radius: 15px;
-  background: var(--messages-surface);
+  gap: 9px;
+  padding: 9px 11px 9px 18px;
+  border: 0;
+  border-top: 1px solid #f0eff6;
+  background: #fff;
   color: inherit;
   text-align: left;
-  box-shadow: 0 3px 12px rgb(34 38 68 / 3%);
 }
 
-.conversation-card--unread {
-  border-color: #e8e7ff;
-  background: #fff;
+.conversation-thread--unread {
+  background: #fbfaff;
 }
 
-.conversation-card__avatar-wrap {
-  position: relative;
-  width: 46px;
-  height: 46px;
-  flex: 0 0 auto;
-}
-
-.conversation-card__avatar {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 2px solid #e6e3ff;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.conversation-card__avatar--initiales {
-  display: grid;
-  place-items: center;
-  background: #e8e7ff;
-  color: var(--messages-primary);
-  font-size: 0.86rem;
-  font-weight: 750;
-}
-
-.conversation-card__main {
+.conversation-thread__main {
   display: grid;
   min-width: 0;
   flex: 1;
-  gap: 4px;
+  gap: 5px;
 }
 
-.conversation-card__topline {
+.conversation-thread__topline {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -554,70 +658,49 @@ onIonViewWillEnter(() => {
   gap: 6px;
 }
 
-.conversation-card__topline strong {
+.conversation-thread__topline strong {
   overflow: hidden;
   color: var(--messages-ink);
-  font-size: 0.84rem;
-  font-weight: 750;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.conversation-card__topline time {
+.conversation-thread__topline time {
   flex: 0 0 auto;
   color: var(--messages-primary);
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 650;
 }
 
-.conversation-card__object {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 100%;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: #eeefff;
-  color: #4e55a0;
-  font-size: 0.62rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.conversation-card__object ion-icon {
-  flex: 0 0 auto;
-  font-size: 0.75rem;
-}
-
-.conversation-card__preview {
+.conversation-thread__preview {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: 4px;
   overflow: hidden;
   color: #565b70;
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.conversation-card--unread .conversation-card__preview {
+.conversation-thread--unread .conversation-thread__preview {
   color: #272b40;
   font-weight: 650;
 }
 
-.conversation-card__sent {
+.conversation-thread__sent {
   flex: 0 0 auto;
   color: var(--messages-primary);
   font-size: 0.82rem;
 }
 
-.conversation-card__object-image {
+.conversation-thread__image {
   display: grid;
-  width: 43px;
-  height: 43px;
+  width: 40px;
+  height: 40px;
   flex: 0 0 auto;
   place-items: center;
   overflow: hidden;
@@ -625,23 +708,21 @@ onIonViewWillEnter(() => {
   background: #eff0f6;
 }
 
-.conversation-card__object-image img {
+.conversation-thread__image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.conversation-card__object-image--empty {
+.conversation-thread__image--empty {
   color: #8a8fa2;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
-.conversation-card__unread {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+.conversation-thread__unread {
   width: 8px;
   height: 8px;
+  flex: 0 0 auto;
   border-radius: 50%;
   background: #e83e62;
 }
@@ -717,19 +798,25 @@ onIonViewWillEnter(() => {
     padding-left: 10px;
   }
 
-  .conversation-card {
+  .conversation-group__header {
     gap: 8px;
-    padding: 9px 8px;
+    padding: 9px;
   }
 
-  .conversation-card__avatar-wrap {
-    width: 40px;
-    height: 40px;
+  .conversation-group__avatar-wrap {
+    width: 38px;
+    height: 38px;
   }
 
-  .conversation-card__object-image {
-    width: 36px;
-    height: 36px;
+  .conversation-thread {
+    gap: 7px;
+    padding-right: 8px;
+    padding-left: 12px;
+  }
+
+  .conversation-thread__image {
+    width: 34px;
+    height: 34px;
   }
 }
 </style>
