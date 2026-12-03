@@ -23,18 +23,27 @@
         </ion-note>
         <div class="form-userbar">
           <div class="form-userbar__identity">
-            <ion-icon :icon="personCircleOutline" />
-            <span>
+            <span class="form-userbar__avatar">
+              <img
+                v-if="profile?.photoUrl"
+                :src="profile.photoUrl"
+                :alt="`Photo de ${nomUtilisateur}`"
+              />
+              <ion-icon v-else :icon="personCircleOutline" aria-hidden="true" />
+            </span>
+            <span class="form-userbar__details">
               <small>Connecté en tant que</small>
               <strong>{{ nomUtilisateur }}</strong>
             </span>
           </div>
           <ion-button
             class="form-userbar__publications"
-            fill="clear"
+            fill="solid"
             @click="ionRouter.push('/mes-publications')"
           >
-            Mes publications
+            <ion-icon slot="start" :icon="readerOutline" />
+            <span>Mes publications</span>
+            <ion-icon slot="end" :icon="chevronForwardOutline" />
           </ion-button>
         </div>
 
@@ -331,11 +340,13 @@ import {
   alertCircleOutline,
   cameraOutline,
   checkmarkCircleOutline,
+  chevronForwardOutline,
   createOutline,
   imagesOutline,
   informationCircleOutline,
   locationOutline,
   personCircleOutline,
+  readerOutline,
   sendOutline,
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
@@ -609,6 +620,88 @@ async function soumettre(): Promise<void> {
 .form-error {
   display: block;
   margin-bottom: 10px;
+}
+
+.form-userbar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid #e8e8f4;
+  border-radius: 15px;
+  background: var(--form-surface);
+  box-shadow: 0 3px 12px rgb(35 39 70 / 4%);
+}
+
+.form-userbar__identity {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-userbar__avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid #e8e7ff;
+  border-radius: 50%;
+  background: #f0efff;
+  color: var(--form-primary);
+}
+
+.form-userbar__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.form-userbar__avatar ion-icon {
+  font-size: 1.5rem;
+}
+
+.form-userbar__details {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.form-userbar__details small {
+  color: var(--form-muted);
+  font-size: 0.65rem;
+}
+
+.form-userbar__details strong {
+  overflow: hidden;
+  color: var(--form-ink);
+  font-size: 0.84rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-userbar__publications {
+  min-height: 42px;
+  flex: 0 0 auto;
+  margin: 0;
+  --background: #eeedff;
+  --background-activated: #e2e0ff;
+  --border-radius: 11px;
+  --box-shadow: none;
+  --color: var(--form-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.form-userbar__publications ion-icon {
+  font-size: 0.95rem;
 }
 
 .form-status {
@@ -938,6 +1031,36 @@ async function soumettre(): Promise<void> {
 
   .photo-preview {
     height: 170px;
+  }
+}
+
+@media (max-width: 380px) {
+  .form-userbar {
+    gap: 6px;
+    padding: 9px;
+  }
+
+  .form-userbar__identity {
+    gap: 7px;
+  }
+
+  .form-userbar__avatar {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .form-userbar__details strong {
+    font-size: 0.76rem;
+  }
+
+  .form-userbar__publications {
+    min-height: 42px;
+    font-size: 0.62rem;
+  }
+
+  .form-userbar__publications ion-icon[slot='end'] {
+    display: none;
   }
 }
 </style>
