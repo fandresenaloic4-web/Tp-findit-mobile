@@ -12,7 +12,6 @@
             <strong>{{ titre }}</strong>
             <span>Conversation FindIt</span>
           </div>
-
         </div>
       </ion-toolbar>
     </ion-header>
@@ -134,7 +133,6 @@
             Compression de la photo en cours…
           </ion-note>
           <div class="discussion-composer__row">
-            
             <ion-button
               type="button"
               class="discussion-composer__attachment"
@@ -213,7 +211,6 @@ import {
   closeCircleOutline,
   // happyOutline,
   imagesOutline,
-  personCircleOutline,
   sendOutline,
   trashOutline,
 } from 'ionicons/icons';
@@ -330,8 +327,6 @@ function heureMessage(date: Date): string {
 function ouvrirPublication(): void {
   if (publication.value) ionRouter.push(`/publication/${publication.value.id}`);
 }
-
-
 
 function ouvrirSelecteurPhoto(): void {
   inputPhoto.value?.click();

@@ -75,8 +75,9 @@ const naviguer = (chemin: string) => {
 const deconnecter = async () => {
   try {
     await logout();
-    ionRouter.push('/connexion');
-  } catch {
+    ionRouter.replace('/connexion');
+  } catch (e) {
+    console.error(e);
     await afficherToastErreur('La déconnexion a échoué.');
   }
 };

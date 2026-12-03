@@ -38,6 +38,12 @@
               class="detail-gallery__image"
               :src="url"
               :alt="`${publication.objet}, photo ${index + 1}`"
+              role="button"
+              tabindex="0"
+              :aria-label="`Agrandir la photo ${index + 1}`"
+              @click="ouvrirPhoto(index)"
+              @keydown.enter.prevent="ouvrirPhoto(index)"
+              @keydown.space.prevent="ouvrirPhoto(index)"
             />
           </div>
           <div v-else class="detail-gallery__empty">
@@ -179,11 +185,60 @@
         </ion-button>
       </div>
     </ion-footer>
+
+    <ion-modal
+      class="photo-zoom-modal"
+      :is-open="photoAgrandie !== null"
+      :backdrop-dismiss="true"
+      @did-dismiss="fermerPhoto"
+    >
+      <div class="photo-zoom">
+        <div class="photo-zoom__toolbar">
+          <span>
+            {{
+              photoAgrandie === null
+                ? ''
+                : `${photoAgrandie + 1} / ${publication?.photoUrls.length}`
+            }}
+          </span>
+          <div class="photo-zoom__actions">
+            <ion-button
+              fill="clear"
+              :disabled="zoomPhoto <= 1"
+              aria-label="Réduire l’image"
+              @click="dezoomerPhoto"
+            >
+              <ion-icon :icon="removeOutline" />
+            </ion-button>
+            <ion-button
+              fill="clear"
+              :disabled="zoomPhoto >= 3"
+              aria-label="Agrandir l’image"
+              @click="zoomerPhoto"
+            >
+              <ion-icon :icon="addOutline" />
+            </ion-button>
+            <ion-button fill="clear" aria-label="Fermer l’image" @click="fermerPhoto">
+              <ion-icon :icon="closeOutline" />
+            </ion-button>
+          </div>
+        </div>
+        <div class="photo-zoom__viewport">
+          <img
+            v-if="photoAgrandieUrl"
+            :src="photoAgrandieUrl"
+            :alt="`${publication?.objet || 'Publication'}, photo agrandie`"
+            :style="{ width: `${zoomPhoto * 100}%`, height: `${zoomPhoto * 100}%` }"
+          />
+        </div>
+        <span class="photo-zoom__hint">Utilisez + et − pour zoomer</span>
+      </div>
+    </ion-modal>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonBackButton,
@@ -192,6 +247,7 @@ import {
   IonFooter,
   IonHeader,
   IonIcon,
+  IonModal,
   IonNote,
   IonPage,
   IonSelect,
@@ -209,9 +265,12 @@ import {
   calendarOutline,
   cameraOutline,
   chatbubbleEllipsesOutline,
+  closeOutline,
   documentTextOutline,
+  addOutline,
   imageOutline,
   locationOutline,
+  removeOutline,
   timeOutline,
 } from 'ionicons/icons';
 import BadgeStatut from '@/components/BadgeStatut.vue';
@@ -240,6 +299,12 @@ const erreur = ref('');
 const indexPhoto = ref(0);
 const galerieRef = ref<HTMLDivElement | null>(null);
 const suppressionEnCours = ref(false);
+const photoAgrandie = ref<number | null>(null);
+const zoomPhoto = ref(1);
+const photoAgrandieUrl = computed(() => {
+  const index = photoAgrandie.value;
+  return index === null ? '' : (publication.value?.photoUrls[index] ?? '');
+});
 
 const id = computed(() => {
   const valeur = route.params.id;
@@ -288,6 +353,29 @@ function allerAlaPhoto(index: number): void {
   if (!galerie) return;
   galerie.scrollTo({ left: index * galerie.clientWidth, behavior: 'smooth' });
 }
+
+function ouvrirPhoto(index: number): void {
+  photoAgrandie.value = index;
+  zoomPhoto.value = 1;
+}
+
+function fermerPhoto(): void {
+  photoAgrandie.value = null;
+  zoomPhoto.value = 1;
+}
+
+function zoomerPhoto(): void {
+  zoomPhoto.value = Math.min(3, zoomPhoto.value + 0.5);
+}
+
+function dezoomerPhoto(): void {
+  zoomPhoto.value = Math.max(1, zoomPhoto.value - 0.5);
+}
+
+watch(
+  () => id.value,
+  () => fermerPhoto(),
+);
 
 function tempsEcoule(date: Date): string {
   if (!date || Number.isNaN(date.getTime()) || date.getTime() === 0) return 'Date inconnue';
@@ -455,6 +543,78 @@ onIonViewWillEnter(charger);
   flex: 0 0 100%;
   object-fit: cover;
   scroll-snap-align: center;
+  cursor: zoom-in;
+}
+
+.photo-zoom-modal {
+  --width: 100%;
+  --height: 100%;
+  --border-radius: 0;
+  --background: #090a10;
+}
+
+.photo-zoom {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background: #090a10;
+  color: #fff;
+}
+
+.photo-zoom__toolbar {
+  z-index: 1;
+  display: flex;
+  min-height: calc(56px + env(safe-area-inset-top, 0px));
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: env(safe-area-inset-top, 0px) 8px 0 16px;
+  background: rgb(9 10 16 / 88%);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.photo-zoom__actions {
+  display: flex;
+  align-items: center;
+}
+
+.photo-zoom__actions ion-button {
+  width: 44px;
+  min-height: 44px;
+  margin: 0;
+  --color: #fff;
+}
+
+.photo-zoom__actions ion-icon {
+  font-size: 1.35rem;
+}
+
+.photo-zoom__viewport {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  place-items: center;
+  overscroll-behavior: contain;
+}
+
+.photo-zoom__viewport img {
+  display: block;
+  max-width: none;
+  max-height: none;
+  flex: 0 0 auto;
+  object-fit: contain;
+  touch-action: pan-x pan-y;
+}
+
+.photo-zoom__hint {
+  padding: 8px 12px max(12px, env(safe-area-inset-bottom, 0px));
+  color: rgb(255 255 255 / 68%);
+  font-size: 0.7rem;
+  text-align: center;
 }
 
 .detail-gallery__empty {

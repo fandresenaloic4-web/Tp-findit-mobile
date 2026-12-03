@@ -39,10 +39,12 @@
               type="button"
               class="navigation-principale__deconnexion"
               aria-label="Se déconnecter"
+              :disabled="deconnexionEnCours"
+              :aria-busy="deconnexionEnCours"
               @click="deconnecter"
             >
               <ion-icon :icon="logOutOutline" aria-hidden="true" />
-              <span>Déconnexion</span>
+              <span>{{ deconnexionEnCours ? 'Déconnexion...' : 'Déconnexion' }}</span>
             </button>
           </template>
           <RouterLink v-else to="/connexion" class="navigation-principale__connexion">
@@ -71,9 +73,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { IonApp, IonIcon, IonRouterOutlet, useIonRouter } from '@ionic/vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import {
   addCircleOutline,
   chatbubbleEllipsesOutline,
@@ -90,9 +92,11 @@ import {
 import { afficherToastErreur } from '@/utils/notifications';
 
 const route = useRoute();
+const router = useRouter();
 const ionRouter = useIonRouter();
 const { user, profile, logout } = useAuth();
 let arreterNotifications: (() => void) | null = null;
+const deconnexionEnCours = ref(false);
 
 const raccourcis = [
   { chemin: '/publications', libelle: 'Fil', icone: readerOutline },
@@ -133,12 +137,16 @@ const estActif = (chemin: string): boolean => {
 };
 
 async function deconnecter(): Promise<void> {
+  if (deconnexionEnCours.value) return;
+  deconnexionEnCours.value = true;
   try {
     await logout();
-    await ionRouter.replace('/connexion');
+    await router.replace({ name: 'Connexion' });
   } catch (e) {
     console.error(e);
     await afficherToastErreur('La déconnexion a échoué.');
+  } finally {
+    deconnexionEnCours.value = false;
   }
 }
 

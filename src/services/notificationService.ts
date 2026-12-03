@@ -9,7 +9,7 @@ import {
   setDoc,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { deleteToken, getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging';
+import { getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging';
 import type { Conversation } from '@/models/conversation.model';
 import type { Message } from '@/models/message.model';
 import app, { db } from '@/services/firebase';
@@ -246,7 +246,7 @@ export async function activerNotificationsUtilisateur(utilisateurId: string): Pr
   throw new Error('Les notifications push sont configurées uniquement pour Android et le Web.');
 }
 
-/** Retire le jeton de l’appareil avant la déconnexion de l’utilisateur. */
+/** Retire l’appareil des destinataires avant la déconnexion de l’utilisateur. */
 export async function desinscrireNotificationsUtilisateur(utilisateurId: string): Promise<void> {
   try {
     const id = localStorage.getItem(CLE_APPAREIL);
@@ -259,14 +259,8 @@ export async function desinscrireNotificationsUtilisateur(utilisateurId: string)
     arreterMessagesPush?.();
     arreterMessagesPush = null;
     if (Capacitor.getPlatform() === 'android') {
-      try {
-        await PushNotifications.unregister();
-      } finally {
-        await PushNotifications.removeAllListeners();
-        utilisateurPushNatif = '';
-      }
-    } else if (Capacitor.getPlatform() === 'web' && (await isSupported())) {
-      await deleteToken(getMessaging(app));
+      await PushNotifications.removeAllListeners();
+      utilisateurPushNatif = '';
     }
   }
 }
