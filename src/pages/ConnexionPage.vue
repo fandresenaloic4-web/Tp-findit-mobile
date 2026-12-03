@@ -103,7 +103,7 @@ import {
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
-import { envoyerLienReinitialisation } from '@/services/authService';
+// import { envoyerLienReinitialisation } from '@/services/authService';
 import { validerFormulaireConnexion, type ErreursFormulaire } from '@/utils/validation';
 
 const ionRouter = useIonRouter();
@@ -113,7 +113,7 @@ const email = ref('');
 const motDePasse = ref('');
 const afficherMotDePasse = ref(false);
 const erreurs = ref<ErreursFormulaire>({});
-const reinitialisationEnCours = ref(false);
+// const reinitialisationEnCours = ref(false);
 const messageReinitialisation = ref('');
 
 const naviguer = (chemin: string) => {
@@ -137,27 +137,27 @@ const connecter = async () => {
   }
 };
 
-async function reinitialiserMotDePasse(): Promise<void> {
-  clearError();
-  messageReinitialisation.value = '';
-  const adresse = email.value.trim();
+// async function reinitialiserMotDePasse(): Promise<void> {
+//   clearError();
+//   messageReinitialisation.value = '';
+//   const adresse = email.value.trim();
 
-  if (!adresse || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) {
-    erreurs.value = { email: 'Entre une adresse e-mail valide pour recevoir le lien.' };
-    return;
-  }
+//   if (!adresse || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adresse)) {
+//     erreurs.value = { email: 'Entre une adresse e-mail valide pour recevoir le lien.' };
+//     return;
+//   }
 
-  reinitialisationEnCours.value = true;
-  try {
-    await envoyerLienReinitialisation(adresse);
-    messageReinitialisation.value = 'Un lien de réinitialisation a été envoyé à cette adresse.';
-  } catch (e) {
-    console.error(e);
-    messageReinitialisation.value = "Impossible d'envoyer le lien. Vérifie ton adresse e-mail.";
-  } finally {
-    reinitialisationEnCours.value = false;
-  }
-}
+//   reinitialisationEnCours.value = true;
+//   try {
+//     await envoyerLienReinitialisation(adresse);
+//     messageReinitialisation.value = 'Un lien de réinitialisation a été envoyé à cette adresse.';
+//   } catch (e) {
+//     console.error(e);
+//     messageReinitialisation.value = "Impossible d'envoyer le lien. Vérifie ton adresse e-mail.";
+//   } finally {
+//     reinitialisationEnCours.value = false;
+//   }
+// }
 </script>
 
 <style scoped>
