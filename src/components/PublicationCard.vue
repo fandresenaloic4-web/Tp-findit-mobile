@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { IonButton, IonCard, IonIcon } from '@ionic/vue';
 import {
   arrowForwardOutline,
@@ -10,31 +10,80 @@ import {
 } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
 import type { Publication } from '@/models/publication.model';
+import type { Utilisateur } from '@/models/utilisateur.model';
+import { getUtilisateur } from '@/services/utilisateurService';
 import { formaterDate } from '@/utils/date';
 import BadgeStatut from './BadgeStatut.vue';
 
 const props = defineProps<{ publication: Publication; categorie: string; ville: string }>();
 const { user } = useAuth();
+const nomAuteur = ref('Utilisateur FindIt');
 const peutDiscuter = computed(() => user.value?.uid !== props.publication.auteurId);
+const initialesAuteur = computed(() =>
+  nomAuteur.value
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((partie) => partie.charAt(0).toUpperCase())
+    .join(''),
+);
 const emit = defineEmits<{
   ouvrir: [id: string];
   discuter: [publication: Publication];
 }>();
+
+const profilsAuteurs = new Map<string, Promise<Utilisateur | null>>();
+
+async function chargerProfilAuteur(auteurId: string): Promise<Utilisateur | null> {
+  let profil = profilsAuteurs.get(auteurId);
+  if (!profil) {
+    profil = getUtilisateur(auteurId);
+    profilsAuteurs.set(auteurId, profil);
+  }
+
+  try {
+    return await profil;
+  } catch (e) {
+    if (profilsAuteurs.get(auteurId) === profil) profilsAuteurs.delete(auteurId);
+    throw e;
+  }
+}
+
+watch(
+  [() => props.publication.auteurId, () => user.value?.uid],
+  async ([auteurId, utilisateurConnecteId]) => {
+    nomAuteur.value = 'Utilisateur FindIt';
+    if (!auteurId || !utilisateurConnecteId) return;
+
+    try {
+      const auteur = await chargerProfilAuteur(auteurId);
+      if (props.publication.auteurId === auteurId && user.value?.uid === utilisateurConnecteId) {
+        nomAuteur.value = auteur?.nom.trim() || 'Utilisateur FindIt';
+      }
+    } catch (e) {
+      console.error(`Impossible de charger le profil de l’auteur ${auteurId}.`, e);
+      if (props.publication.auteurId === auteurId && user.value?.uid === utilisateurConnecteId) {
+        nomAuteur.value = 'Profil indisponible';
+      }
+    }
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
   <ion-card
     class="publication-card"
     button
-    :aria-label="`Voir la publication : ${publication.objet}`"
+    :aria-label="`Voir la publication : ${publication.objet}, publiée par ${nomAuteur}`"
     @click="emit('ouvrir', publication.id)"
   >
     <div class="publication-card__header">
       <div class="publication-card__avatar" aria-hidden="true">
-        {{ publication.objet.trim().charAt(0).toUpperCase() || '?' }}
+        {{ initialesAuteur || '?' }}
       </div>
       <div class="publication-card__author">
-        <strong>Objet signalé</strong>
+        <strong>{{ nomAuteur }}</strong>
         <span
           ><ion-icon :icon="timeOutline" /> {{ formaterDate(publication.datePublication) }}</span
         >
