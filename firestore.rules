@@ -61,7 +61,8 @@ service cloud.firestore {
           && statutValide(request.resource.data.statut)
           && request.resource.data.statut
             == getAfter(/databases/$(database)/documents/publications/$(publicationId)).data.statut;
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if estAuteurPublication(publicationId);
       }
     }
 

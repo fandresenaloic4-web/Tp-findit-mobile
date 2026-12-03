@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -19,6 +18,7 @@ import {
 import { db } from '@/services/firebase';
 import type { Publication, PublicationInput } from '@/models/publication.model';
 import { validerTaillePhotosBase64 } from '@/services/photoService';
+import { supprimerPhotosPublication } from '@/services/storageService';
 import { estStatutType, type StatutType } from '@/models/statut.model';
 import { COLLECTIONS, LIMITES, SOUS_COLLECTIONS } from '@/utils/constantes';
 import { lireChaine, lireChaines, toDate } from '@/utils/firestore';
@@ -167,7 +167,38 @@ export async function modifierPublication(
 }
 
 export async function supprimerPublication(id: string): Promise<void> {
-  await deleteDoc(doc(db, COLLECTIONS.publications, id));
+  if (!id.trim()) throw new Error('L’identifiant de la publication est obligatoire.');
+
+  const publicationRef = doc(db, COLLECTIONS.publications, id);
+  const publication = await getDoc(publicationRef);
+  if (!publication.exists()) throw new Error('Cette publication n’existe plus.');
+
+  const photoUrls = versPublication(publication).photoUrls;
+  const photosDansStorage = photoUrls.some(
+    (url) =>
+      url.startsWith('https://firebasestorage.googleapis.com/') ||
+      url.startsWith('https://storage.googleapis.com/') ||
+      url.startsWith('gs://'),
+  );
+  if (photosDansStorage) await supprimerPhotosPublication(id);
+
+  const mouvements = await getDocs(collection(publicationRef, SOUS_COLLECTIONS.mouvementsStatut));
+  const mouvementsRestants = [...mouvements.docs];
+
+  while (mouvementsRestants.length > 499) {
+    const batch = writeBatch(db);
+    for (const mouvement of mouvementsRestants.splice(0, 500)) {
+      batch.delete(mouvement.ref);
+    }
+    await batch.commit();
+  }
+
+  const batchFinal = writeBatch(db);
+  for (const mouvement of mouvementsRestants) {
+    batchFinal.delete(mouvement.ref);
+  }
+  batchFinal.delete(publicationRef);
+  await batchFinal.commit();
 }
 
 export interface FiltresServeur {

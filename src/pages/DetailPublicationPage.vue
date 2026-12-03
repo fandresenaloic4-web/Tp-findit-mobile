@@ -239,6 +239,7 @@ const introuvable = ref(false);
 const erreur = ref('');
 const indexPhoto = ref(0);
 const galerieRef = ref<HTMLDivElement | null>(null);
+const suppressionEnCours = ref(false);
 
 const id = computed(() => {
   const valeur = route.params.id;
@@ -319,23 +320,38 @@ async function confirmerSuppression(): Promise<void> {
     header: 'Supprimer la publication ?',
     message: 'Cette action est définitive.',
     buttons: [
-      { text: 'Annuler', role: 'cancel' },
+      {
+        text: 'Annuler',
+        role: 'cancel',
+        handler: () => !suppressionEnCours.value,
+      },
       {
         text: 'Supprimer',
         role: 'destructive',
-        handler: async () => {
-          try {
-            await supprimerPublication(id.value);
-            ionRouter.replace('/publications');
-          } catch (e) {
-            console.error(e);
-            await afficherToastErreur('La suppression a échoué.');
-          }
+        handler: () => {
+          if (!suppressionEnCours.value) void supprimerPuisRetourner(alerte);
+          return false;
         },
       },
     ],
   });
   await alerte.present();
+}
+
+async function supprimerPuisRetourner(alerte: HTMLIonAlertElement): Promise<void> {
+  suppressionEnCours.value = true;
+  try {
+    await supprimerPublication(id.value);
+  } catch (e) {
+    console.error(e);
+    suppressionEnCours.value = false;
+    await afficherToastErreur('La suppression a échoué. Vérifie ta connexion et réessaie.');
+    return;
+  }
+
+  publication.value = null;
+  await alerte.dismiss(undefined, 'confirm');
+  ionRouter.replace('/publications');
 }
 
 async function contacter(): Promise<void> {
