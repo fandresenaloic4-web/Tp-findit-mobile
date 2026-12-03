@@ -10,6 +10,7 @@
     </ion-header>
 
     <ion-content class="ion-padding">
+      <actualiser-contenu :actualiser="actualiser" />
       <div class="mes-publications">
         <div class="mes-publications__intro">
           <p>Publications de</p>
@@ -65,6 +66,7 @@ import {
   useIonRouter,
 } from '@ionic/vue';
 import PublicationCard from '@/components/PublicationCard.vue';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useReferentiels } from '@/composables/usePublications';
 import type { Publication } from '@/models/publication.model';
@@ -84,13 +86,13 @@ function ouvrir(id: string): void {
   ionRouter.push(`/publication/${id}`);
 }
 
-onIonViewWillEnter(async () => {
+async function charger(afficherChargement = true): Promise<void> {
   if (!user.value) {
     ionRouter.replace('/connexion');
     return;
   }
 
-  chargement.value = true;
+  if (afficherChargement) chargement.value = true;
   erreur.value = '';
   try {
     await chargerReferentiels();
@@ -99,9 +101,16 @@ onIonViewWillEnter(async () => {
     console.error(e);
     erreur.value = 'Impossible de charger tes publications.';
   } finally {
-    chargement.value = false;
+    if (afficherChargement) chargement.value = false;
   }
-});
+}
+
+async function actualiser(): Promise<void> {
+  await chargerReferentiels(true);
+  await charger(false);
+}
+
+onIonViewWillEnter(() => charger());
 </script>
 
 <style scoped>

@@ -11,6 +11,7 @@
     </ion-header>
 
     <ion-content class="detail-content">
+      <actualiser-contenu :actualiser="actualiser" />
       <div v-if="chargement" class="detail-state">
         <ion-spinner name="dots" />
         <span>Chargement de la publication...</span>
@@ -223,15 +224,26 @@
             </ion-button>
           </div>
         </div>
-        <div class="photo-zoom__viewport">
+        <div
+          ref="photoViewportRef"
+          class="photo-zoom__viewport"
+          @pointerdown="demarrerGestePhoto"
+          @pointermove="deplacerGestePhoto"
+          @pointerup="terminerGestePhoto"
+          @pointercancel="terminerGestePhoto"
+        >
           <img
             v-if="photoAgrandieUrl"
             :src="photoAgrandieUrl"
             :alt="`${publication?.objet || 'Publication'}, photo agrandie`"
-            :style="{ width: `${zoomPhoto * 100}%`, height: `${zoomPhoto * 100}%` }"
+            :style="{
+              transform: `translate3d(${deplacementPhoto.x}px, ${deplacementPhoto.y}px, 0) scale(${zoomPhoto})`,
+            }"
           />
         </div>
-        <span class="photo-zoom__hint">Utilisez + et − pour zoomer</span>
+        <span class="photo-zoom__hint">
+          Pincez pour zoomer · glissez pour voir les autres photos
+        </span>
       </div>
     </ion-modal>
   </ion-page>
@@ -274,6 +286,7 @@ import {
   timeOutline,
 } from 'ionicons/icons';
 import BadgeStatut from '@/components/BadgeStatut.vue';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useReferentiels } from '@/composables/usePublications';
 import type { Publication } from '@/models/publication.model';
@@ -301,6 +314,14 @@ const galerieRef = ref<HTMLDivElement | null>(null);
 const suppressionEnCours = ref(false);
 const photoAgrandie = ref<number | null>(null);
 const zoomPhoto = ref(1);
+const photoViewportRef = ref<HTMLDivElement | null>(null);
+const deplacementPhoto = ref({ x: 0, y: 0 });
+const pointsGeste = new Map<number, { x: number; y: number }>();
+let debutGeste = { x: 0, y: 0 };
+let deplacementDebutGeste = { x: 0, y: 0 };
+let zoomDebutPincement = 1;
+let distanceDebutPincement = 0;
+let gesteAvecPincement = false;
 const photoAgrandieUrl = computed(() => {
   const index = photoAgrandie.value;
   return index === null ? '' : (publication.value?.photoUrls[index] ?? '');
@@ -341,6 +362,11 @@ async function charger(): Promise<void> {
   }
 }
 
+async function actualiser(): Promise<void> {
+  await chargerReferentiels(true);
+  await charger();
+}
+
 function mettreAJourPhoto(): void {
   const galerie = galerieRef.value;
   if (!galerie) return;
@@ -356,20 +382,129 @@ function allerAlaPhoto(index: number): void {
 
 function ouvrirPhoto(index: number): void {
   photoAgrandie.value = index;
-  zoomPhoto.value = 1;
+  reinitialiserZoomPhoto();
 }
 
 function fermerPhoto(): void {
   photoAgrandie.value = null;
+  pointsGeste.clear();
+  reinitialiserZoomPhoto();
+}
+
+function reinitialiserZoomPhoto(): void {
   zoomPhoto.value = 1;
+  deplacementPhoto.value = { x: 0, y: 0 };
 }
 
 function zoomerPhoto(): void {
   zoomPhoto.value = Math.min(3, zoomPhoto.value + 0.5);
+  limiterDeplacementPhoto();
 }
 
 function dezoomerPhoto(): void {
   zoomPhoto.value = Math.max(1, zoomPhoto.value - 0.5);
+  if (zoomPhoto.value === 1) deplacementPhoto.value = { x: 0, y: 0 };
+  else limiterDeplacementPhoto();
+}
+
+function distanceEntrePoints(
+  premier: { x: number; y: number },
+  second: { x: number; y: number },
+): number {
+  return Math.hypot(second.x - premier.x, second.y - premier.y);
+}
+
+function limiterDeplacementPhoto(): void {
+  const viewport = photoViewportRef.value;
+  if (!viewport || zoomPhoto.value <= 1) {
+    deplacementPhoto.value = { x: 0, y: 0 };
+    return;
+  }
+
+  const limiteX = (viewport.clientWidth * (zoomPhoto.value - 1)) / 2;
+  const limiteY = (viewport.clientHeight * (zoomPhoto.value - 1)) / 2;
+  deplacementPhoto.value = {
+    x: Math.max(-limiteX, Math.min(limiteX, deplacementPhoto.value.x)),
+    y: Math.max(-limiteY, Math.min(limiteY, deplacementPhoto.value.y)),
+  };
+}
+
+function demarrerGestePhoto(event: PointerEvent): void {
+  const viewport = event.currentTarget;
+  if (!(viewport instanceof HTMLElement)) return;
+
+  viewport.setPointerCapture(event.pointerId);
+  pointsGeste.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+  if (pointsGeste.size === 1) {
+    debutGeste = { x: event.clientX, y: event.clientY };
+    deplacementDebutGeste = { ...deplacementPhoto.value };
+    gesteAvecPincement = false;
+  } else if (pointsGeste.size === 2) {
+    const [premier, second] = [...pointsGeste.values()];
+    gesteAvecPincement = true;
+    distanceDebutPincement = distanceEntrePoints(premier, second);
+    zoomDebutPincement = zoomPhoto.value;
+  }
+}
+
+function deplacerGestePhoto(event: PointerEvent): void {
+  if (!pointsGeste.has(event.pointerId)) return;
+  pointsGeste.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+  if (pointsGeste.size >= 2) {
+    const [premier, second] = [...pointsGeste.values()];
+    if (distanceDebutPincement <= 0) return;
+    zoomPhoto.value = Math.max(
+      1,
+      Math.min(
+        3,
+        zoomDebutPincement * (distanceEntrePoints(premier, second) / distanceDebutPincement),
+      ),
+    );
+    limiterDeplacementPhoto();
+    return;
+  }
+
+  if (zoomPhoto.value > 1) {
+    deplacementPhoto.value = {
+      x: deplacementDebutGeste.x + event.clientX - debutGeste.x,
+      y: deplacementDebutGeste.y + event.clientY - debutGeste.y,
+    };
+    limiterDeplacementPhoto();
+  }
+}
+
+function terminerGestePhoto(event: PointerEvent): void {
+  const viewport = event.currentTarget;
+  if (!(viewport instanceof HTMLElement) || !pointsGeste.has(event.pointerId)) return;
+
+  pointsGeste.delete(event.pointerId);
+  if (viewport.hasPointerCapture(event.pointerId)) {
+    viewport.releasePointerCapture(event.pointerId);
+  }
+
+  if (pointsGeste.size === 1) {
+    const [pointRestant] = pointsGeste.values();
+    debutGeste = { ...pointRestant };
+    deplacementDebutGeste = { ...deplacementPhoto.value };
+    return;
+  }
+
+  if (pointsGeste.size > 0) return;
+
+  if (event.type === 'pointerup' && !gesteAvecPincement && zoomPhoto.value === 1) {
+    const glissement = event.clientX - debutGeste.x;
+    const photos = publication.value?.photoUrls ?? [];
+    if (Math.abs(glissement) > 60 && photos.length > 1) {
+      const indexActuel = photoAgrandie.value ?? 0;
+      const sens = glissement < 0 ? 1 : -1;
+      photoAgrandie.value = (indexActuel + sens + photos.length) % photos.length;
+      reinitialiserZoomPhoto();
+    }
+  }
+
+  gesteAvecPincement = false;
 }
 
 watch(
@@ -596,18 +731,20 @@ onIonViewWillEnter(charger);
   display: grid;
   min-height: 0;
   flex: 1 1 auto;
-  overflow: auto;
+  overflow: hidden;
   place-items: center;
   overscroll-behavior: contain;
+  touch-action: none;
 }
 
 .photo-zoom__viewport img {
   display: block;
-  max-width: none;
-  max-height: none;
+  width: 100%;
+  height: 100%;
   flex: 0 0 auto;
   object-fit: contain;
-  touch-action: pan-x pan-y;
+  pointer-events: none;
+  user-select: none;
 }
 
 .photo-zoom__hint {

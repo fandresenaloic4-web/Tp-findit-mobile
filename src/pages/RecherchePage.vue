@@ -10,6 +10,7 @@
     </ion-header>
 
     <ion-content class="ion-padding">
+      <actualiser-contenu :actualiser="actualiser" />
       <main class="recherche-layout">
         <champ-recherche
           :model-value="filtres.texte"
@@ -74,6 +75,7 @@ import {
   useIonRouter,
 } from '@ionic/vue';
 import ChampRecherche from '@/components/ChampRecherche.vue';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import FiltrePublication from '@/components/FiltrePublication.vue';
 import PublicationCard from '@/components/PublicationCard.vue';
 import { usePublications, useReferentiels } from '@/composables/usePublications';
@@ -100,6 +102,11 @@ function ouvrir(id: string): void {
 
 function retourPublications(): void {
   ionRouter.push('/publications');
+}
+
+async function actualiser(): Promise<void> {
+  await chargerReferentiels(true);
+  await charger();
 }
 
 // Les filtres Firestore (catégorie, ville, statut) nécessitent une nouvelle requête.

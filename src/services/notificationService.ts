@@ -1,10 +1,15 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { toastController } from '@ionic/vue';
 import {
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
   type Unsubscribe,
@@ -14,8 +19,14 @@ import type { Conversation } from '@/models/conversation.model';
 import type { Message } from '@/models/message.model';
 import app, { db } from '@/services/firebase';
 import { getDernierMessageConversation, observerConversations } from '@/services/messageService';
+import { COLLECTIONS } from '@/utils/constantes';
 
 const CLE_APPAREIL = 'findit-notification-device-id';
+const PUBLICATIONS_NOTIFIEES_MAX = 100;
+const publicationsNotifiees = new Set<string>();
+const configurationFirebaseNative = registerPlugin<{
+  isConfigured(): Promise<{ configured: boolean }>;
+}>('FirebaseConfig');
 let arreterMessagesPush: Unsubscribe | null = null;
 let utilisateurPushNatif = '';
 let attenteJetonNatif: {
@@ -47,7 +58,20 @@ async function enregistrerJeton(
   });
 }
 
-async function notifierPublication(payload: { title?: string; body?: string }): Promise<void> {
+async function notifierPublication(payload: {
+  title?: string;
+  body?: string;
+  publicationId?: string;
+}): Promise<void> {
+  if (payload.publicationId && publicationsNotifiees.has(payload.publicationId)) return;
+  if (payload.publicationId) {
+    publicationsNotifiees.add(payload.publicationId);
+    if (publicationsNotifiees.size > PUBLICATIONS_NOTIFIEES_MAX) {
+      const anciennePublication = publicationsNotifiees.values().next().value;
+      if (anciennePublication) publicationsNotifiees.delete(anciennePublication);
+    }
+  }
+
   const toast = await toastController.create({
     header: payload.title || 'Nouvelle publication',
     message: payload.body || 'Un nouvel objet vient d’être publié.',
@@ -97,6 +121,10 @@ async function ecouterNotificationsNatives(utilisateurId: string): Promise<void>
       void notifierPublication({
         title: notification.title,
         body: notification.body,
+        publicationId:
+          typeof notification.data?.publicationId === 'string'
+            ? notification.data.publicationId
+            : undefined,
       }).catch((erreur: unknown) => {
         console.error('Impossible d’afficher la notification de publication.', erreur);
       });
@@ -123,6 +151,13 @@ async function enregistrerAndroid(
   utilisateurId: string,
   demanderPermission: boolean,
 ): Promise<void> {
+  const { configured } = await configurationFirebaseNative.isConfigured();
+  if (!configured) {
+    throw new Error(
+      'Firebase Android n’est pas configuré. Ajoute google-services.json pour com.tedavit.app dans android/app/.',
+    );
+  }
+
   let permission = await PushNotifications.checkPermissions();
   if (permission.receive !== 'granted' && demanderPermission) {
     permission = await PushNotifications.requestPermissions();
@@ -212,10 +247,54 @@ async function enregistrerWeb(utilisateurId: string, demanderPermission: boolean
     void notifierPublication({
       title: payload.notification?.title ?? payload.data?.title,
       body: payload.notification?.body ?? payload.data?.body,
+      publicationId: payload.data?.publicationId,
     }).catch((erreur: unknown) => {
       console.error('Impossible d’afficher la notification web.', erreur);
     });
   });
+}
+
+/** Affiche une alerte en premier plan pour les publications créées après l'abonnement. */
+export function observerNotificationsNouvellesPublications(utilisateurId: string): Unsubscribe {
+  const requete = query(
+    collection(db, COLLECTIONS.publications),
+    orderBy('datePublication', 'desc'),
+    limit(50),
+  );
+  let premiereMiseAJour = true;
+
+  return onSnapshot(
+    requete,
+    (snapshot) => {
+      if (premiereMiseAJour) {
+        premiereMiseAJour = false;
+        return;
+      }
+
+      for (const changement of snapshot.docChanges()) {
+        if (changement.type !== 'added') continue;
+        const publication = changement.doc.data();
+        if (publication.auteurId === utilisateurId) continue;
+
+        void notifierPublication({
+          title:
+            publication.statut === 'perdu'
+              ? 'Nouvel objet perdu signalé'
+              : 'Nouvel objet trouvé signalé',
+          body:
+            typeof publication.objet === 'string' && publication.objet.trim()
+              ? publication.objet.trim()
+              : 'Un nouvel objet vient d’être publié.',
+          publicationId: changement.doc.id,
+        }).catch((erreur: unknown) => {
+          console.error('Impossible d’afficher l’alerte de nouvelle publication.', erreur);
+        });
+      }
+    },
+    (erreur) => {
+      console.error('Impossible de suivre les nouvelles publications.', erreur);
+    },
+  );
 }
 
 /** Enregistre le jeton FCM si l’utilisateur a déjà accordé la permission. */

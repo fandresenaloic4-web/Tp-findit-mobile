@@ -10,6 +10,7 @@
     </ion-header>
 
     <ion-content class="ion-padding">
+      <actualiser-contenu :actualiser="actualiser" />
       <div class="accueil">
         <h1>Retrouvez vos objets perdus</h1>
         <p>
@@ -62,11 +63,22 @@ import {
   useIonRouter,
 } from '@ionic/vue';
 
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { useAuth } from '@/composables/useAuth';
 import { afficherToastErreur } from '@/utils/notifications';
 
 const ionRouter = useIonRouter();
-const { user, profile, loading, isAuthenticated, logout } = useAuth();
+const { user, profile, loading, isAuthenticated, logout, chargerProfil } = useAuth();
+
+const actualiser = async (): Promise<void> => {
+  if (!user.value) return;
+  try {
+    await chargerProfil(user.value.uid);
+  } catch (e) {
+    console.error(e);
+    await afficherToastErreur('Impossible d’actualiser le profil.');
+  }
+};
 
 const naviguer = (chemin: string) => {
   ionRouter.push(chemin);

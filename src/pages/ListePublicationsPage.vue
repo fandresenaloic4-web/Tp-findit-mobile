@@ -1,6 +1,7 @@
 <template>
   <ion-page class="feed-page">
     <ion-content class="feed-content">
+      <actualiser-contenu :actualiser="actualiser" />
       <div class="feed-content__inner">
         <ChampRecherche v-model="texteRecherche" class="feed-search" />
 
@@ -130,6 +131,7 @@ import {
 } from '@ionic/vue';
 import { chevronDownOutline, locationOutline, swapHorizontalOutline } from 'ionicons/icons';
 import ChampRecherche from '@/components/ChampRecherche.vue';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import PublicationCard from '@/components/PublicationCard.vue';
 import { useReferentiels } from '@/composables/usePublications';
 import { useAuth } from '@/composables/useAuth';
@@ -202,8 +204,8 @@ function allerPublier(): void {
   ionRouter.push('/publier');
 }
 
-async function charger(): Promise<void> {
-  chargement.value = true;
+async function charger(afficherIndicateur = true): Promise<void> {
+  if (afficherIndicateur) chargement.value = true;
   erreur.value = '';
   try {
     publications.value = await getPublicationsRecentes(LIMITES.listePublications);
@@ -211,8 +213,12 @@ async function charger(): Promise<void> {
     console.error(e);
     erreur.value = 'Impossible de charger les publications.';
   } finally {
-    chargement.value = false;
+    if (afficherIndicateur) chargement.value = false;
   }
+}
+
+async function actualiser(): Promise<void> {
+  await charger(false);
 }
 
 onIonViewWillEnter(async () => {

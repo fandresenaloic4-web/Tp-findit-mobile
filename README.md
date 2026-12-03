@@ -47,6 +47,9 @@ Les règles Firestore et les index des requêtes de publications se trouvent à 
 Les utilisateurs peuvent activer les notifications depuis leur profil. Les jetons des appareils
 sont enregistrés dans `notificationDevices`; une Cloud Function envoie une notification à tous les
 appareils enregistrés sauf celui de l'auteur de la publication.
+Lorsque l'application est ouverte et que l'utilisateur est connecté, les nouvelles publications
+sont également observées directement par Firestore et affichées dans un toast; le fil se met à jour
+en temps réel. Un geste de tirage vers le bas permet aussi de recharger manuellement la liste.
 Les nouveaux messages déclenchent également une notification pour les autres participants à la
 conversation, avec un lien direct vers le fil. Les messages déjà présents ne sont pas réaffichés
 comme notifications à chaque reconnexion ou actualisation.
@@ -57,6 +60,8 @@ Avant le déploiement :
   ou depuis localhost.
 - **Android** : enregistrez l’application Android dont l’identifiant est `com.tedavit.app` dans
   Firebase, puis placez le fichier `google-services.json` correspondant dans `android/app/`.
+  L'application vérifie cette configuration avant de demander l'autorisation push, afin d'éviter
+  un arrêt si Firebase Android n'est pas initialisé.
 - Dans Firebase, activez Cloud Messaging et vérifiez que le projet autorise Cloud Functions
   (runtime Node.js 22; le déploiement des Functions peut nécessiter le forfait Blaze).
 
@@ -66,7 +71,8 @@ Déployez les règles Firestore et la Cloud Function avec un compte Firebase aut
 npm run deploy:notifications
 ```
 
-Le déploiement est nécessaire pour recevoir les notifications lorsque l’application est en arrière-plan.
+Pour recevoir les notifications système lorsque l’application est en arrière-plan, l'utilisateur
+doit avoir activé les notifications sur son appareil et la Cloud Function doit être déployée.
 Le service web `firebase-messaging-sw.js` est généré par Vite à la racine du site.
 
 Pour déployer **uniquement les règles** avec le compte de service (`serviceAccount.json`) :

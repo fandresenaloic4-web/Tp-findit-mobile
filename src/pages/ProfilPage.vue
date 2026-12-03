@@ -9,6 +9,7 @@
     </ion-header>
 
     <ion-content class="ion-padding">
+      <actualiser-contenu :actualiser="actualiser" />
       <div v-if="chargement" class="ion-text-center">
         <ion-spinner name="dots" />
       </div>
@@ -90,6 +91,7 @@ import {
 } from '@ionic/vue';
 
 import { notificationsOutline } from 'ionicons/icons';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { useAuth } from '@/composables/useAuth';
 import { activerNotificationsUtilisateur } from '@/services/notificationService';
 import { afficherToastErreur, afficherToastSucces } from '@/utils/notifications';
@@ -122,6 +124,16 @@ async function activerNotifications(): Promise<void> {
     );
   } finally {
     notificationsEnCours.value = false;
+  }
+}
+
+async function actualiser(): Promise<void> {
+  if (!user.value) return;
+  try {
+    await chargerProfil(user.value.uid);
+  } catch (e) {
+    console.error(e);
+    await afficherToastErreur('Impossible d’actualiser le profil.');
   }
 }
 

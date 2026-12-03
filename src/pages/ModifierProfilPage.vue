@@ -8,6 +8,7 @@
     </ion-header>
 
     <ion-content class="ion-padding">
+      <actualiser-contenu :actualiser="actualiser" />
       <div v-if="chargement" class="ion-text-center">
         <ion-spinner name="dots" />
       </div>
@@ -117,6 +118,7 @@ import {
 } from '@ionic/vue';
 
 import { useAuth } from '@/composables/useAuth';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import type { ModificationsUtilisateur } from '@/models/utilisateur.model';
 import { preparerPhotoProfil, supprimerAnciennePhotoProfil } from '@/services/utilisateurService';
 import { validerPhoto } from '@/services/storageService';
@@ -150,6 +152,16 @@ const initiales = computed(() => {
 const ouvrirSelecteurPhoto = () => {
   inputPhoto.value?.click();
 };
+
+async function actualiser(): Promise<void> {
+  if (!user.value) return;
+  try {
+    await chargerProfil(user.value.uid);
+  } catch (e) {
+    console.error(e);
+    await afficherToastErreur('Impossible d’actualiser le profil.');
+  }
+}
 
 /** Valide, compresse et prépare l'aperçu Base64 dès la sélection. */
 const surChangementPhoto = async (event: Event): Promise<void> => {

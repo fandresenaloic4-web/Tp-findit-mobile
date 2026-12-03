@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.tadiavit.app',
+  appId: 'com.tedavit.app',
   appName: "Tadiav'It",
   webDir: 'dist',
 };

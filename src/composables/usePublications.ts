@@ -16,8 +16,8 @@ const erreurReferentiels = ref('');
 let referentielsCharges = false;
 
 export function useReferentiels() {
-  async function chargerReferentiels() {
-    if (referentielsCharges) return;
+  async function chargerReferentiels(forcer = false) {
+    if (referentielsCharges && !forcer) return;
     try {
       [categories.value, villes.value] = await Promise.all([getCategories(), getVilles()]);
       referentielsCharges = true;

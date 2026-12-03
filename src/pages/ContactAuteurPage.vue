@@ -8,6 +8,7 @@
     </ion-header>
 
     <ion-content class="ion-padding">
+      <actualiser-contenu :actualiser="charger" />
       <main class="contact-auteur">
         <div v-if="chargement" class="ion-text-center"><ion-spinner /></div>
 
@@ -70,6 +71,7 @@ import {
   useIonRouter,
 } from '@ionic/vue';
 import { useAuth } from '@/composables/useAuth';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { getUserProfile, type UserProfile } from '@/services/authService';
 import { creerOuRecupererConversation } from '@/services/messageService';
 import { getPublication } from '@/services/publicationService';

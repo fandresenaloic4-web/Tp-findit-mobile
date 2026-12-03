@@ -54,6 +54,7 @@
     </ion-header>
 
     <ion-content class="conversations-content">
+      <actualiser-contenu :actualiser="actualiser" />
       <main class="conversations-list">
         <div v-if="chargement" class="conversations-state">
           <ion-spinner name="dots" />
@@ -178,6 +179,7 @@ import {
   imagesOutline,
   searchOutline,
 } from 'ionicons/icons';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useConversations } from '@/composables/useMessages';
 import type { Conversation } from '@/models/conversation.model';
@@ -371,6 +373,10 @@ function ouvrir(conversationId: string): void {
 
 function demarrerConversation(): void {
   ionRouter.push('/publications');
+}
+
+async function actualiser(): Promise<void> {
+  await chargerDetails(conversations.value, true);
 }
 
 onIonViewWillEnter(() => {

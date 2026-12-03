@@ -74,7 +74,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { IonApp, IonIcon, IonRouterOutlet, useIonRouter } from '@ionic/vue';
+import { IonApp, IonIcon, IonRouterOutlet, useBackButton, useIonRouter } from '@ionic/vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import {
   addCircleOutline,
@@ -86,6 +86,7 @@ import {
 } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
 import {
+  observerNotificationsNouvellesPublications,
   observerNotificationsMessages,
   synchroniserNotificationsUtilisateur,
 } from '@/services/notificationService';
@@ -94,8 +95,18 @@ import { afficherToastErreur } from '@/utils/notifications';
 const route = useRoute();
 const router = useRouter();
 const ionRouter = useIonRouter();
+const { unregister: retirerGestionRetour } = useBackButton(10, (continuer) => {
+  if (ionRouter.canGoBack()) {
+    ionRouter.back();
+  } else if (route.path !== '/publications') {
+    ionRouter.navigate('/publications', 'root', 'replace');
+  } else {
+    continuer();
+  }
+});
 const { user, profile, logout } = useAuth();
 let arreterNotifications: (() => void) | null = null;
+let arreterNotificationsPublications: (() => void) | null = null;
 const deconnexionEnCours = ref(false);
 
 const raccourcis = [
@@ -154,7 +165,11 @@ watch(
   user,
   (utilisateur) => {
     arreterNotifications?.();
+    arreterNotificationsPublications?.();
     arreterNotifications = utilisateur ? observerNotificationsMessages(utilisateur.uid) : null;
+    arreterNotificationsPublications = utilisateur
+      ? observerNotificationsNouvellesPublications(utilisateur.uid)
+      : null;
     if (utilisateur) {
       void synchroniserNotificationsUtilisateur(utilisateur.uid).catch((erreur: unknown) => {
         console.error('Impossible de synchroniser les notifications push.', erreur);
@@ -179,7 +194,9 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  retirerGestionRetour();
   arreterNotifications?.();
+  arreterNotificationsPublications?.();
   window.removeEventListener('findit:open-notification', ouvrirDepuisNotification);
 });
 </script>

@@ -17,6 +17,7 @@
     </ion-header>
 
     <ion-content ref="contentRef" class="discussion-content">
+      <actualiser-contenu :actualiser="actualiser" />
       <div v-if="chargement" class="discussion-state">
         <ion-spinner name="dots" />
         <span>Chargement de la discussion...</span>
@@ -215,6 +216,7 @@ import {
   trashOutline,
 } from 'ionicons/icons';
 import BadgeStatut from '@/components/BadgeStatut.vue';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useDiscussion } from '@/composables/useMessages';
 import type { Publication } from '@/models/publication.model';
@@ -281,6 +283,13 @@ async function chargerContexte(): Promise<void> {
     console.error(e);
     await afficherToastErreur('Impossible de charger le contexte de la discussion.');
   }
+}
+
+async function actualiser(): Promise<void> {
+  if (!conversationId.value || !uid.value) return;
+  await chargerReferentiels(true);
+  await charger(conversationId.value, uid.value);
+  await chargerContexte();
 }
 
 async function defilerBas(): Promise<void> {

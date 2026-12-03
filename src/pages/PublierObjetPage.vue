@@ -17,6 +17,7 @@
     </ion-header>
 
     <ion-content class="publication-form-content">
+      <actualiser-contenu :actualiser="() => chargerReferentiels(true)" />
       <div class="publication-form">
         <ion-note v-if="erreurReferentiels" class="form-error" color="danger">
           {{ erreurReferentiels }}
@@ -350,6 +351,7 @@ import {
   sendOutline,
   shieldCheckmarkOutline,
 } from 'ionicons/icons';
+import ActualiserContenu from '@/components/ActualiserContenu.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useReferentiels } from '@/composables/usePublications';
 import type { StatutType } from '@/models/statut.model';
