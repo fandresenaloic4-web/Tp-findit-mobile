@@ -614,7 +614,7 @@ async function soumettre(): Promise<void> {
 .publication-form {
   width: min(100%, 620px);
   margin: 0 auto;
-  padding: 12px 14px calc(22px + env(safe-area-inset-bottom));
+  padding: clamp(20px, 4vh, 30px) 14px calc(22px + env(safe-area-inset-bottom));
 }
 
 .form-error {
@@ -1021,7 +1021,7 @@ async function soumettre(): Promise<void> {
 
 @media (min-width: 600px) {
   .publication-form {
-    padding-top: 20px;
+    padding-top: clamp(24px, 4vh, 36px);
   }
 
   .form-section {

@@ -1,1 +1,0 @@
-import{Mt as e,Sn as t,T as n,Tn as r,bn as i,hn as a,jn as o,kn as s,pn as c,vn as l}from"./index-Xdisgit6.js";import{d as u}from"./usePublications-sKbdA1Fn.js";var d=i({__name:`BadgeStatut`,props:{statut:{}},setup(i){let d=i,f=c(()=>n[d.statut]);return(n,c)=>(t(),a(s(e),{color:f.value},{default:r(()=>[l(o(s(u)(i.statut)),1)]),_:1},8,[`color`]))}});export{d as t};
