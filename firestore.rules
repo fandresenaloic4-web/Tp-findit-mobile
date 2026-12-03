@@ -73,6 +73,20 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /notificationDevices/{deviceId} {
+      allow get, list: if estConnecte() && resource.data.uid == request.auth.uid;
+      allow create: if estConnecte()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token is string
+        && request.resource.data.platform in ['android', 'web'];
+      allow update: if estConnecte()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.token is string
+        && request.resource.data.platform in ['android', 'web'];
+      allow delete: if estConnecte() && resource.data.uid == request.auth.uid;
+    }
+
     match /conversations/{conversationId} {
       allow get: if estConnecte()
         && (

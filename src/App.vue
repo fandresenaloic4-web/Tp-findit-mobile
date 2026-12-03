@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { IonApp, IonIcon, IonRouterOutlet, useIonRouter } from '@ionic/vue';
 import { RouterLink, useRoute } from 'vue-router';
 import {
@@ -77,7 +77,10 @@ import {
   logOutOutline,
 } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
-import { observerNotificationsMessages } from '@/services/notificationService';
+import {
+  observerNotificationsMessages,
+  synchroniserNotificationsUtilisateur,
+} from '@/services/notificationService';
 import { afficherToastErreur } from '@/utils/notifications';
 
 const route = useRoute();
@@ -138,11 +141,33 @@ watch(
   (utilisateur) => {
     arreterNotifications?.();
     arreterNotifications = utilisateur ? observerNotificationsMessages(utilisateur.uid) : null;
+    if (utilisateur) {
+      void synchroniserNotificationsUtilisateur(utilisateur.uid).catch((erreur: unknown) => {
+        console.error('Impossible de synchroniser les notifications push.', erreur);
+      });
+    }
   },
   { immediate: true },
 );
 
-onBeforeUnmount(() => arreterNotifications?.());
+function ouvrirDepuisNotification(evenement: Event): void {
+  const url = (evenement as CustomEvent<{ url?: unknown }>).detail?.url;
+  if (
+    typeof url === 'string' &&
+    (url.startsWith('/publication/') || url.startsWith('/discussion/'))
+  ) {
+    void ionRouter.push(url);
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('findit:open-notification', ouvrirDepuisNotification);
+});
+
+onBeforeUnmount(() => {
+  arreterNotifications?.();
+  window.removeEventListener('findit:open-notification', ouvrirDepuisNotification);
+});
 </script>
 
 <style>

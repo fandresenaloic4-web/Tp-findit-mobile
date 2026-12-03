@@ -42,6 +42,33 @@ Les règles Firestore et les index des requêtes de publications se trouvent à 
 - `storage.rules` : photos des publications (5 Mo max, images uniquement, auteur uniquement) ;
 - `firebase.json` : configuration de déploiement.
 
+### Notifications de nouvelles publications
+
+Les utilisateurs peuvent activer les notifications depuis leur profil. Les jetons des appareils
+sont enregistrés dans `notificationDevices`; une Cloud Function envoie une notification à tous les
+appareils enregistrés sauf celui de l'auteur de la publication.
+Les nouveaux messages déclenchent également une notification pour les autres participants à la
+conversation, avec un lien direct vers le fil. Les messages déjà présents ne sont pas réaffichés
+comme notifications à chaque reconnexion ou actualisation.
+Avant le déploiement :
+
+- **Web** : dans les paramètres Firebase, créez/ouvrez la configuration Web Push et ajoutez sa clé
+  publique VAPID dans `VITE_FIREBASE_VAPID_KEY` de `.env`. Le navigateur doit être servi en HTTPS,
+  ou depuis localhost.
+- **Android** : enregistrez l’application Android dont l’identifiant est `com.tedavit.app` dans
+  Firebase, puis placez le fichier `google-services.json` correspondant dans `android/app/`.
+- Dans Firebase, activez Cloud Messaging et vérifiez que le projet autorise Cloud Functions
+  (runtime Node.js 22; le déploiement des Functions peut nécessiter le forfait Blaze).
+
+Déployez les règles Firestore et la Cloud Function avec un compte Firebase autorisé :
+
+```bash
+npm run deploy:notifications
+```
+
+Le déploiement est nécessaire pour recevoir les notifications lorsque l’application est en arrière-plan.
+Le service web `firebase-messaging-sw.js` est généré par Vite à la racine du site.
+
 Pour déployer **uniquement les règles** avec le compte de service (`serviceAccount.json`) :
 
 ```bash

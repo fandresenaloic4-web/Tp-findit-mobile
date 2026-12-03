@@ -119,8 +119,9 @@ export async function getDernierMessageConversation(
 /** Observe en temps réel les conversations de l'utilisateur. */
 export function observerConversations(
   utilisateurId: string,
-  rappel: (conversations: Conversation[]) => void,
+  rappel: (conversations: Conversation[], depuisCache?: boolean) => void,
   rappelErreur?: (erreur: unknown) => void,
+  inclureChangementsMetadonnees = false,
 ): Unsubscribe {
   const requete = query(
     collection(db, COLLECTIONS.conversations),
@@ -130,8 +131,9 @@ export function observerConversations(
 
   return onSnapshot(
     requete,
+    { includeMetadataChanges: inclureChangementsMetadonnees },
     (snapshot) => {
-      rappel(snapshot.docs.map(versConversation));
+      rappel(snapshot.docs.map(versConversation), snapshot.metadata.fromCache);
     },
     (erreur) => {
       console.error(erreur);

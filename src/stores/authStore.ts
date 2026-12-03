@@ -13,6 +13,7 @@ import {
 } from '@/services/authService';
 import type { ModificationsUtilisateur } from '@/models/utilisateur.model';
 import { modifierUtilisateur } from '@/services/utilisateurService';
+import { desinscrireNotificationsUtilisateur } from '@/services/notificationService';
 
 export const useAuthStore = defineStore('auth', () => {
   // États
@@ -148,6 +149,16 @@ export const useAuthStore = defineStore('auth', () => {
     clearError();
 
     try {
+      if (user.value) {
+        try {
+          await desinscrireNotificationsUtilisateur(user.value.uid);
+        } catch (notificationError) {
+          console.error(
+            'Impossible de désinscrire les notifications avant la déconnexion.',
+            notificationError,
+          );
+        }
+      }
       await logoutUser();
 
       user.value = null;

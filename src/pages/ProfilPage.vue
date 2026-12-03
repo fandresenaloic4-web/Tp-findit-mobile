@@ -45,6 +45,23 @@
           </ion-item>
         </ion-list>
 
+        <section class="profil__notifications" aria-labelledby="profil-notifications-title">
+          <div>
+            <h2 id="profil-notifications-title">Notifications</h2>
+            <p>Reçois une alerte quand un nouvel objet est publié.</p>
+          </div>
+          <ion-button
+            expand="block"
+            fill="outline"
+            :disabled="notificationsEnCours"
+            @click="activerNotifications"
+          >
+            <ion-spinner v-if="notificationsEnCours" slot="start" name="dots" />
+            <ion-icon v-else slot="start" :icon="notificationsOutline" />
+            {{ notificationsEnCours ? 'Activation...' : 'Activer les notifications' }}
+          </ion-button>
+        </section>
+
         <ion-button expand="block" fill="outline" @click="naviguer('/mes-publications')">
           Mes publications
         </ion-button>
@@ -62,6 +79,7 @@ import {
   IonContent,
   IonHeader,
   IonItem,
+  IonIcon,
   IonLabel,
   IonList,
   IonPage,
@@ -71,13 +89,16 @@ import {
   useIonRouter,
 } from '@ionic/vue';
 
+import { notificationsOutline } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
-import { afficherToastErreur } from '@/utils/notifications';
+import { activerNotificationsUtilisateur } from '@/services/notificationService';
+import { afficherToastErreur, afficherToastSucces } from '@/utils/notifications';
 
 const ionRouter = useIonRouter();
 const { user, profile, chargerProfil } = useAuth();
 
 const chargement = ref(true);
+const notificationsEnCours = ref(false);
 
 const initiales = computed(() => {
   const source = profile.value?.nom || user.value?.email || '?';
@@ -87,6 +108,22 @@ const initiales = computed(() => {
 const naviguer = (chemin: string) => {
   ionRouter.push(chemin);
 };
+
+async function activerNotifications(): Promise<void> {
+  if (!user.value || notificationsEnCours.value) return;
+  notificationsEnCours.value = true;
+  try {
+    await activerNotificationsUtilisateur(user.value.uid);
+    await afficherToastSucces('Les notifications de nouvelles publications sont activées.');
+  } catch (e) {
+    console.error(e);
+    await afficherToastErreur(
+      e instanceof Error ? e.message : 'Impossible d’activer les notifications.',
+    );
+  } finally {
+    notificationsEnCours.value = false;
+  }
+}
 
 onIonViewWillEnter(async () => {
   chargement.value = true;
@@ -157,5 +194,26 @@ ion-avatar {
   color: var(--ion-color-medium);
   font-size: 0.8rem;
   margin-bottom: 0.2rem;
+}
+
+.profil__notifications {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #eeedf5;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.profil__notifications h2 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+
+.profil__notifications p {
+  margin: 0;
+  color: var(--ion-color-medium);
+  font-size: 0.78rem;
 }
 </style>
