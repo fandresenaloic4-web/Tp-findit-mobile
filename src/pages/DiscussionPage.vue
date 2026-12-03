@@ -218,7 +218,7 @@ import {
   chevronForwardOutline,
   cameraOutline,
   closeCircleOutline,
-  happyOutline,
+  // happyOutline,
   imagesOutline,
   personCircleOutline,
   sendOutline,
@@ -338,9 +338,7 @@ function ouvrirPublication(): void {
   if (publication.value) ionRouter.push(`/publication/${publication.value.id}`);
 }
 
-function ajouterEmoji(): void {
-  nouveauMessage.value = `${nouveauMessage.value}${nouveauMessage.value ? ' ' : ''}😊`;
-}
+
 
 function ouvrirSelecteurPhoto(): void {
   inputPhoto.value?.click();
