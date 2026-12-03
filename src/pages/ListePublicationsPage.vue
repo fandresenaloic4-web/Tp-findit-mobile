@@ -86,7 +86,6 @@
           <div class="feed-section-heading">
             <h1>Publications récentes</h1>
             <span class="feed-count">{{ publicationsFiltrees.length }}</span>
-            <span class="feed-live"><span /> En direct</span>
           </div>
 
           <div v-if="!publicationsFiltrees.length" class="feed-empty">
