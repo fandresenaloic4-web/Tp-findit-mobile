@@ -7,7 +7,7 @@
           class="navigation-principale__logo"
           aria-label="FindIt, accueil"
         >
-          <span>Find</span>It
+          <span>Tadiav ' </span>IT
         </RouterLink>
 
         <div class="navigation-principale__milieu">

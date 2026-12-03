@@ -2,7 +2,7 @@
   <ion-page>
     <ion-header>
       <ion-toolbar>
-        <ion-title>FindIt</ion-title>
+        <ion-title>Tadiav'IT</ion-title>
         <ion-buttons slot="end">
           <ion-button v-if="isAuthenticated" @click="deconnecter"> Déconnexion </ion-button>
         </ion-buttons>
