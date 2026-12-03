@@ -26,7 +26,13 @@
               aria-label="Mon profil"
               :class="{ 'navigation-principale__profil--actif': estActif('/profil') }"
             >
-              <ion-icon :icon="personCircleOutline" aria-hidden="true" />
+              <img
+                v-if="profile?.photoUrl"
+                class="navigation-principale__photo"
+                :src="profile.photoUrl"
+                :alt="`Photo de ${nomUtilisateur}`"
+              />
+              <ion-icon v-else :icon="personCircleOutline" aria-hidden="true" />
               <span>{{ nomUtilisateur }}</span>
             </RouterLink>
             <button
@@ -97,7 +103,7 @@ const raccourcis = [
 ];
 
 const nomUtilisateur = computed(
-  () => profile.value?.nom || user.value?.displayName || user.value?.email || 'Profil',
+  () => profile.value?.nom?.trim() || user.value?.displayName?.trim() || 'Mon profil',
 );
 
 const afficherEntete = computed(() => route.path !== '/connexion' && route.path !== '/inscription');
@@ -183,11 +189,11 @@ onBeforeUnmount(() => {
   z-index: 10;
   display: flex;
   min-height: 58px;
-  flex: 0 0 58px;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 16px;
+  padding: env(safe-area-inset-top, 0px) 16px 0;
   box-sizing: border-box;
   border-bottom: 1px solid #e8e8ee;
   background: var(--ion-background-color, #fff);
@@ -231,7 +237,7 @@ onBeforeUnmount(() => {
 .navigation-principale__publier {
   display: inline-flex;
   flex: 0 0 auto;
-  min-height: 38px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 5px;
@@ -260,11 +266,12 @@ onBeforeUnmount(() => {
 .navigation-principale__deconnexion,
 .navigation-principale__connexion {
   display: inline-flex;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 0 5px;
+  padding: 0 8px;
   border: 0;
   background: transparent;
   color: #454a60;
@@ -277,7 +284,16 @@ onBeforeUnmount(() => {
 .navigation-principale__profil ion-icon,
 .navigation-principale__deconnexion ion-icon {
   flex: 0 0 auto;
-  font-size: 1.25rem;
+  font-size: 1.4rem;
+}
+
+.navigation-principale__photo {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 2px solid #e8e8ee;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .navigation-principale__profil span {
@@ -344,37 +360,67 @@ onBeforeUnmount(() => {
 
 @media (max-width: 600px) {
   .navigation-principale {
-    gap: 5px;
-    padding: 0 8px;
+    display: grid;
+    grid-template-areas:
+      'logo compte'
+      'milieu milieu';
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: max(8px, env(safe-area-inset-top, 0px)) 12px 8px;
   }
 
-  .navigation-principale__milieu {
-    gap: 5px;
-  }
-
-  .navigation-principale__espace {
-    font-size: 0.74rem;
-  }
-
-  .navigation-principale__publier {
-    min-height: 34px;
-    gap: 3px;
-    padding: 0 7px;
-    font-size: 0.68rem;
-  }
-
-  .navigation-principale__profil span,
-  .navigation-principale__deconnexion span {
-    display: none;
+  .navigation-principale__logo {
+    grid-area: logo;
+    justify-self: start;
   }
 
   .navigation-principale__compte {
-    gap: 2px;
+    grid-area: compte;
+    gap: 4px;
+  }
+
+  .navigation-principale__profil span {
+    max-width: 96px;
+  }
+
+  .navigation-principale__milieu {
+    grid-area: milieu;
+    width: 100%;
+    min-height: 44px;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .navigation-principale__espace {
+    font-size: 0.85rem;
+  }
+
+  .navigation-principale__publier {
+    min-height: 44px;
+    gap: 5px;
+    padding: 0 12px;
+    font-size: 0.78rem;
   }
 
   .navigation-principale__profil,
   .navigation-principale__deconnexion {
-    padding: 0 3px;
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .navigation-principale {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .navigation-principale__publier {
+    width: 44px;
+    padding: 0;
+  }
+
+  .navigation-principale__publier span {
+    display: none;
   }
 }
 </style>

@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { Camera, CameraDirection, CameraResultType, CameraSource } from '@capacitor/camera';
 import {
   collection,
   doc,
@@ -54,6 +56,33 @@ export type PublicationSansStatut = Omit<PublicationInput, 'statut'>;
 
 /** Ouvre la caméra arrière sur mobile et retourne la photo prise. */
 export function ouvrirCameraTelephone(): Promise<File | null> {
+  if (Capacitor.isNativePlatform()) {
+    return Camera.getPhoto({
+      source: CameraSource.Camera,
+      resultType: CameraResultType.DataUrl,
+      direction: CameraDirection.Rear,
+      quality: 90,
+      correctOrientation: true,
+      saveToGallery: false,
+    })
+      .then(async (photo) => {
+        if (!photo.dataUrl) {
+          throw new Error('La caméra n’a retourné aucune image.');
+        }
+
+        const reponse = await fetch(photo.dataUrl);
+        const blob = await reponse.blob();
+        const extension = blob.type.split('/')[1] || 'jpeg';
+        return new File([blob], `photo.${extension}`, { type: blob.type || 'image/jpeg' });
+      })
+      .catch((erreur: unknown) => {
+        if (erreur instanceof Error && erreur.message === 'User cancelled photos app') {
+          return null;
+        }
+        throw erreur;
+      });
+  }
+
   if (typeof document === 'undefined' || !document.body) {
     return Promise.reject(new Error("La caméra n'est pas disponible dans cet environnement."));
   }

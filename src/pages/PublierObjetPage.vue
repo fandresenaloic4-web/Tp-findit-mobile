@@ -12,17 +12,7 @@
               {{ idEdition ? 'Mets à jour les informations' : 'Détails et photos de la création' }}
             </p>
           </div>
-          <span class="publication-form-step">ÉTAPE 1/2</span>
         </div>
-        <ion-button
-          slot="end"
-          class="publication-form-header__profile"
-          fill="clear"
-          aria-label="Mon profil"
-          @click="ionRouter.push('/profil')"
-        >
-          <ion-icon :icon="personCircleOutline" />
-        </ion-button>
       </ion-toolbar>
     </ion-header>
 

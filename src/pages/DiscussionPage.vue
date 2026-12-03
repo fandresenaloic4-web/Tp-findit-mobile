@@ -12,14 +12,7 @@
             <strong>{{ titre }}</strong>
             <span>Conversation FindIt</span>
           </div>
-          <ion-button
-            class="discussion-header__profile"
-            fill="clear"
-            aria-label="Mon profil"
-            @click="ionRouter.push('/profil')"
-          >
-            <ion-icon :icon="personCircleOutline" />
-          </ion-button>
+
         </div>
       </ion-toolbar>
     </ion-header>
