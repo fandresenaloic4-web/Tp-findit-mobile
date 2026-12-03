@@ -116,4 +116,22 @@ Success
 lorsque la signature et l'identifiant de l'application sont compatibles.
 
 
-*puis verifier votre telephone il  l 'applcation devrais etre la 
+**puis verifier votre telephone il  l 'applcation devrais etre la**
+
+
+## 15. Commandes complètes à copier pour les prochaines compilations
+
+Une fois la configuration initiale terminée, voici la séquence
+habituelle pour les recompilation apres modications :
+
+``` bash
+cd ~/L3/MrRojo/Tp-findit-mobile
+npm run build
+npx cap sync android
+cd android
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Cette séquence compile le site, synchronise le projet Android, construit
+l'APK debug et l'installe sur le téléphone connecté et autorisé.
