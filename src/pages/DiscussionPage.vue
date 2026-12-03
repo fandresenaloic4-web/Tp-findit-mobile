@@ -141,15 +141,7 @@
             Compression de la photo en cours…
           </ion-note>
           <div class="discussion-composer__row">
-            <ion-button
-              type="button"
-              class="discussion-composer__emoji"
-              fill="clear"
-              aria-label="Ajouter un sourire"
-              @click="ajouterEmoji"
-            >
-              <ion-icon :icon="happyOutline" />
-            </ion-button>
+            
             <ion-button
               type="button"
               class="discussion-composer__attachment"

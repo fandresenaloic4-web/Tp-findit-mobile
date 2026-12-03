@@ -53,15 +53,6 @@
             <ion-note v-if="erreurs.motDePasse" color="danger">{{ erreurs.motDePasse }}</ion-note>
           </label>
 
-          <ion-button
-            type="button"
-            class="connexion-forgot"
-            fill="clear"
-            :disabled="reinitialisationEnCours"
-            @click="reinitialiserMotDePasse"
-          >
-            {{ reinitialisationEnCours ? 'Envoi en cours...' : 'Mot de passe oublié ?' }}
-          </ion-button>
 
           <ion-note v-if="error" class="connexion-error" color="danger">{{ error }}</ion-note>
           <ion-note v-if="messageReinitialisation" class="connexion-success" color="success">
