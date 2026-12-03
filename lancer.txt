@@ -1,0 +1,106 @@
+PROCÉDURE POUR RECONSTRUIRE ET INSTALLER L’APK (SANS ANDROID STUDIO)
+====================================================================
+
+Cette procédure sert à installer une nouvelle version de l’application sur un
+téléphone Android connecté en USB. Elle utilise le terminal, Gradle et ADB.
+
+PRÉREQUIS (à faire une seule fois)
+---------------------------------
+
+1. Installer Java (JDK) et les outils Android en ligne de commande. Sur cette
+   machine, le SDK et sdkmanager se trouvent dans /usr/lib/android-sdk :
+
+   sudo apt install adb
+   sudo apt install google-android-cmdline-tools-11.0-installer
+
+2. Ajouter le SDK et sdkmanager au PATH pour le terminal courant :
+
+   export ANDROID_HOME=/usr/lib/android-sdk
+   export ANDROID_SDK_ROOT=/usr/lib/android-sdk
+   export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/11.0/bin"
+
+   Pour conserver ces variables après fermeture du terminal, ajouter les trois
+   lignes export à ~/.bashrc puis ouvrir un nouveau terminal.
+
+3. Accepter les licences et installer les composants demandés par ce projet :
+
+   sdkmanager --sdk_root="$ANDROID_HOME" --licenses
+   sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0"
+
+   Si Gradle demande une autre plateforme ou version de Build-Tools, installer
+   exactement le composant indiqué dans son erreur avec sdkmanager.
+
+PRÉPARER LE TÉLÉPHONE (à faire une seule fois)
+---------------------------------------------
+
+1. Sur le téléphone, activer les Options pour les développeurs :
+   Réglages > À propos du téléphone > appuyer plusieurs fois sur « Numéro de
+   build » (l’emplacement peut varier selon le modèle).
+2. Dans Options pour les développeurs, activer « Débogage USB ».
+3. Brancher le téléphone avec un câble USB de données, le déverrouiller et
+   accepter la demande « Autoriser le débogage USB ».
+4. Depuis le terminal, vérifier la connexion :
+
+   adb devices -l
+
+   L’appareil doit avoir l’état « device ». Si « unauthorized » s’affiche,
+   déverrouiller le téléphone et accepter la demande. Si la liste est vide,
+   vérifier le câble, le port USB et le mode de connexion USB.
+
+À CHAQUE MODIFICATION DE L’APPLICATION
+-------------------------------------
+
+1. Ouvrir un terminal à la racine du projet (le dossier qui contient
+   package.json), puis compiler le site et le copier dans le projet Android :
+
+   npm run build
+   npx cap sync android
+
+   Continuer uniquement si la compilation ne signale pas d’erreur.
+
+2. Construire l’APK de débogage. Les variables ci-dessous contournent un ancien
+   chemin SDK qui peut rester dans android/local.properties :
+
+   cd android
+   ANDROID_HOME=/usr/lib/android-sdk ANDROID_SDK_ROOT=/usr/lib/android-sdk ./gradlew assembleDebug
+
+   Si Gradle échoue, ne pas lancer l’installation. Corriger d’abord l’erreur
+   affichée (SDK, licence, Java ou code), puis relancer cette commande.
+
+3. Vérifier que l’APK a été créé :
+
+   ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+4. Vérifier que le téléphone est connecté, puis installer/remplacer l’application :
+
+   adb devices -l
+   adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+   Le résultat attendu est « Success ». L’option -r met à jour l’application
+   existante et conserve normalement ses données locales.
+
+CHEMIN ET NOM DE L’APK
+---------------------
+
+Le nom généré par Gradle est app-debug.apk, dans :
+
+   android/app/build/outputs/apk/debug/app-debug.apk
+
+Ne pas utiliser app-tadiavo.apk sauf si la configuration Gradle a été modifiée
+pour produire explicitement ce nom. La commande adb install ne construit pas
+l’APK : il faut d’abord exécuter assembleDebug.
+
+DÉPANNAGE RAPIDE
+----------------
+
+- « SDK location not found » : vérifier ANDROID_HOME et ANDROID_SDK_ROOT; pour
+  cette machine, le chemin du SDK est /usr/lib/android-sdk.
+- « License ... not accepted » : exécuter sdkmanager --licenses.
+- « adb: no devices/emulators found » : vérifier adb devices -l, le débogage USB
+  et la demande d’autorisation sur le téléphone.
+- « failed to stat ...app-debug.apk » : le build a échoué ou le chemin est
+  incorrect; vérifier la réussite de assembleDebug et le fichier avec ls.
+- « INSTALL_FAILED ... » : lire le code d’erreur ADB. Si ADB indique un conflit
+  de signature, la désinstallation de l’ancienne application peut être requise,
+  mais elle supprime ses données locales. Ne la faire qu’en dernier recours,
+  après sauvegarde des données importantes.
