@@ -88,7 +88,12 @@ exports.notifierNouvellePublication = onDocumentCreated(
       },
       android: {
         priority: 'high',
-        notification: { channelId: 'publications' },
+        notification: {
+          channelId: 'publications_alertes',
+          visibility: 'public',
+          defaultSound: true,
+          defaultVibrateTimings: true,
+        },
       },
       webpush: {
         headers: { Urgency: 'high' },

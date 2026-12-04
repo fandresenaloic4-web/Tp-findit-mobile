@@ -168,11 +168,12 @@ async function enregistrerAndroid(
 
   await ecouterNotificationsNatives(utilisateurId);
   await PushNotifications.createChannel({
-    id: 'publications',
+    id: 'publications_alertes',
     name: 'Nouvelles publications',
     description: 'Alertes lorsque de nouveaux objets sont publiés.',
     importance: 5,
     visibility: 1,
+    vibration: true,
   });
   await PushNotifications.createChannel({
     id: 'messages',

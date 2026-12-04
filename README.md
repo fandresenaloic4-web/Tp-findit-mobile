@@ -62,6 +62,9 @@ Avant le déploiement :
   Firebase, puis placez le fichier `google-services.json` correspondant dans `android/app/`.
   L'application vérifie cette configuration avant de demander l'autorisation push, afin d'éviter
   un arrêt si Firebase Android n'est pas initialisé.
+- Le canal Android des nouvelles publications affiche les notifications sur l'écran verrouillé
+  et utilise son/ vibration par défaut. Après toute modification du canal, réinstallez l'APK;
+  Android conserve les réglages des canaux déjà créés.
 - Dans Firebase, activez Cloud Messaging et vérifiez que le projet autorise Cloud Functions
   (runtime Node.js 22; le déploiement des Functions peut nécessiter le forfait Blaze).
 

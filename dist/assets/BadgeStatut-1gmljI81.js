@@ -1,1 +1,0 @@
-import{An as e,Cn as t,Dn as n,Ln as r,Pn as i,Pt as a,T as o,Tn as s,bn as c,vn as l}from"./index-CtOl6c6h.js";import{d as u}from"./usePublications-CVJMy728.js";var d=s({__name:`BadgeStatut`,props:{statut:{}},setup(s){let d=s,f=l(()=>o[d.statut]);return(o,l)=>(n(),c(i(a),{color:f.value},{default:e(()=>[t(r(i(u)(s.statut)),1)]),_:1},8,[`color`]))}});export{d as t};
